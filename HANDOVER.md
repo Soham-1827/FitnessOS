@@ -12,8 +12,15 @@ Update it in the same commit as the work it describes.
 | AI coach (Anthropic, OpenAI, Gemini) | Done, never called live | tested with fakes only, no API keys were available |
 | MCP server | Done | 4 tools, tested over stdio |
 | Frontend: four views, quick-add, themes | Done | checked in Chromium only |
-| End-to-end tests | In progress | `frontend/e2e` |
-| CI | Running on GitHub | backend, frontend, and the README's Docker path |
+| Tests | Done | 1,399 backend (98% branch coverage), 53 frontend unit, 13 browser |
+| CI | Running on GitHub | backend, frontend, browser tests, and the README's Docker path |
+
+## Next steps
+
+1. Import a real iPhone export, then check weight, sleep and step totals against the Health app.
+2. Add an API key, press "Refresh takeaways", and judge the wording of the coaching.
+3. Show weeks before the first workout as "no data" in the weekly volume chart.
+4. Check Firefox and Safari.
 
 ## How the work is split
 
@@ -61,6 +68,9 @@ Tests are written from the design doc, not from the implementation, so they can 
 - The readiness marks at 45 and 70 are hard-coded in the frontend. The API does not return the limits.
 - A check-in can be changed but not deleted.
 
+- The coach check confirms that a number exists in the summary, not that it is attached to the right metric.
+- Not covered by automated tests: real LLM calls, Firefox and Safari, the light theme, accessibility (axe was run by hand once).
+
 ## Log
 
 - **2026-12-27** Design doc, schema with first migration (upgrade, downgrade and drift checked on Postgres 16), API contract,
@@ -76,3 +86,5 @@ Tests are written from the design doc, not from the implementation, so they can 
   after the fix: refused, with at most 34 MB of extra memory. No known vulnerabilities in the locked Python packages (OSV).
 - **2026-12-27** Frontend: design system, four views, quick-add with undo, dark and light themes, nonce-based CSP. Numbers inside
   sentences are set in the monospace face too, as the brief asks.
+- **2026-12-27** Final test pass: suite stable serially and in random order, 20 of 20 deliberate breaks caught, browser tests for the
+  main flows. A fresh clone was set up by following the README and all four pages loaded.

@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app import security
 from app.models import HealthRecord, IngestBatch, WaterLog
 from app.services import logs
 from tests.support.api import Api, check_error, check_ok
@@ -171,6 +172,24 @@ class TestHost:
         check_ok(client.post(INGEST, json=DAY, headers=bearer(TOKEN)))
 
 
+class TestReadsFromOtherSites:
+    @pytest.mark.parametrize(
+        "headers",
+        [
+            {"Origin": "https://evil.test"},
+            {"Origin": "null"},
+            {"Origin": "http://localhost:3000.evil.test"},
+            {"Sec-Fetch-Site": "cross-site"},
+        ],
+    )
+    def test_are_refused(self, client: TestClient, headers: dict[str, str]) -> None:
+        check_error(client.get("/api/today", headers=headers), 403, "bad_origin")
+
+    @pytest.mark.parametrize("site", ["same-origin", "same-site", "none"])
+    def test_the_users_own_are_not(self, client: TestClient, site: str) -> None:
+        check_ok(client.get("/api/today", headers={"Sec-Fetch-Site": site}))
+
+
 class TestRateLimits:
     def test_briefing_refresh(self, client: TestClient) -> None:
         for _ in range(6):
@@ -182,6 +201,24 @@ class TestRateLimits:
         for _ in range(60):
             assert client.post(INGEST, json={}).status_code != 429
         check_error(client.post(INGEST, json=DAY), 429, "rate_limited")
+
+    def test_another_website_cannot_use_up_the_users_allowance(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # It shares this computer's address with the real frontend. The real limits, 300 and 1200,
+        # would take longer than the window they are counted in on a slow machine
+        monkeypatch.setattr(security, "limit_for", lambda method, path: (method, 2))
+        embedded = {"Sec-Fetch-Site": "cross-site"}  # an <img> sends no Origin
+        for _ in range(5):
+            foreign = {"Origin": "https://evil.test"}
+            response = client.post("/api/water", json={"amount_ml": 250}, headers=foreign)
+            check_error(response, 403, "bad_origin")
+            check_error(client.get("/api/health", headers=embedded), 403, "bad_origin")
+        own = {"Origin": "http://localhost:3000", "Sec-Fetch-Site": "same-site"}
+        for _ in range(2):
+            check_ok(client.get("/api/health", headers=own))
+            check_ok(client.post("/api/water", json={"amount_ml": 250}, headers=own), 201)
+        check_error(client.get("/api/health", headers=own), 429, "rate_limited")
 
     def test_guessing_tokens_is_limited_too(self, make_client: MakeClient) -> None:
         client = make_client(PHONE, ingest_token=TOKEN)

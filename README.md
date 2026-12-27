@@ -98,7 +98,8 @@ ANTHROPIC_API_KEY=...       # the key for that provider
 LLM_MODEL=                  # optional, overrides the default model
 ```
 
-A summary of daily averages, recent lifts, goals, your check-in and event titles is then sent to that provider. Raw records are
+A summary is then sent to that provider: daily averages, readiness, goals, your check-in scores, event titles, and the names of
+your sessions and exercises with recent lifts. Raw records are
 not. Any takeaway containing a number the app did not compute is dropped.
 
 ## Claude Desktop and other MCP clients
@@ -131,6 +132,8 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy app scripts m
 ```bash
 cd frontend
 npm run typecheck && npm run lint && npm test && npm run build
+npx playwright install --with-deps chromium   # once
+npm run e2e                                   # browser tests, with their own database and ports
 ```
 
 After changing an API schema, run `uv run python -m scripts.export_openapi` in `backend`, then `npm run types` in `frontend`.

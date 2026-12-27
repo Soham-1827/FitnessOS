@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.enums import Source
+from app.ingest import apple_xml
 from app.models import DailyMetrics, HealthRecord, Workout
 from tests.support.api import Api, check_error
 from tests.support.apple import DTD, PHONE, WATCH, export, record, sleep, steps, zipped
@@ -389,7 +390,7 @@ BILLION_LAUGHS = (
 )
 
 
-class TestRefusedFiles:
+class Refusals:
     def refused(self, api: Api, store: Store, content: bytes, name: str = "export.xml") -> None:
         response = api.upload(content, name)
         assert 400 <= response.status_code < 500, response.text
@@ -403,6 +404,8 @@ class TestRefusedFiles:
         assert store.count(DailyMetrics) == 0
         assert store.count(Workout) == 0
 
+
+class TestRefusedFiles(Refusals):
     def test_truncated_after_thousands_of_good_records(self, api: Api, store: Store) -> None:
         whole = export(*many(12_000))
         self.refused(api, store, whole[: len(whole) - 200])
@@ -520,3 +523,70 @@ class TestZipBombs:
         response = small.upload(zipped({"export.zip": inner}), "export.zip")
         assert 400 <= response.status_code < 500
         assert store.count(HealthRecord) == 0
+
+    def test_plain_xml_just_over_the_limit(self, small: Api, store: Store) -> None:
+        # The request as a whole is allowed a little more, for the form around the file
+        content = export(GOOD).ljust(self.MEGABYTE + 500)
+        check_error(small.upload(content), 413)
+        assert store.count(HealthRecord) == 0
+
+
+def attribute_defaults(count: int, value: str) -> str:
+    listed = " ".join(f'a{n} CDATA "{value}"' for n in range(count))
+    return f"<!DOCTYPE HealthData [<!ATTLIST x {listed}>]>"
+
+
+class TestOversizedRecords(Refusals):
+    """Memory is freed after each record, so a single huge one must not get through."""
+
+    def test_many_elements_in_one_wrapper(self, api: Api, store: Store) -> None:
+        self.refused(api, store, export(GOOD, "<w>" + "<x/>" * 50_001 + "</w>"))
+
+    @pytest.mark.parametrize(
+        "dtd",
+        [
+            pytest.param(attribute_defaults(1, "A" * 100_000), id="one large default"),
+            pytest.param(attribute_defaults(2_000, ""), id="thousands of empty defaults"),
+        ],
+    )
+    def test_defaults_copied_onto_every_element(self, api: Api, store: Store, dtd: str) -> None:
+        self.refused(api, store, export(GOOD, "<w>" + "<x/>" * 50 + "</w>", dtd=dtd))
+
+    @pytest.mark.parametrize(
+        "item",
+        [
+            pytest.param("<w>" + "A" * 300_000 + "</w>", id="text"),
+            pytest.param(f'<w note="{"A" * 300_000}"/>', id="attribute"),
+        ],
+    )
+    def test_one_enormous_value(
+        self, api: Api, store: Store, monkeypatch: pytest.MonkeyPatch, item: str
+    ) -> None:
+        monkeypatch.setattr(apple_xml, "MAX_RECORD_BYTES", 200_000)
+        self.refused(api, store, export(GOOD, item))
+
+    def test_attribute_text_adds_up(
+        self, api: Api, store: Store, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(apple_xml, "MAX_RECORD_ATTRIBUTES", 10_000)
+        note = "A" * 100
+        self.refused(api, store, export(GOOD, "<w>" + f'<x note="{note}"/>' * 101 + "</w>"))
+
+    def test_the_limits_are_per_record_not_per_file(
+        self, api: Api, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(apple_xml, "MAX_RECORD_ELEMENTS", 5)
+        monkeypatch.setattr(apple_xml, "MAX_RECORD_ATTRIBUTES", 2_000)
+        monkeypatch.setattr(apple_xml, "MAX_RECORD_BYTES", 100_000)
+        assert api.import_xml(export(*many(2_000)))["inserted"] == 2_000
+
+    def test_a_long_workout_with_ten_thousand_events(self, api: Api, store: Store) -> None:
+        when = 'date="2026-03-17 07:10:00 +0530"'
+        event = f'<WorkoutEvent type="HKWorkoutEventTypeSegment" {when} duration="1"/>'
+        workout = (
+            '<Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="240" '
+            'durationUnit="min" sourceName="Watch" startDate="2026-03-17 06:00:00 +0530" '
+            f'endDate="2026-03-17 10:00:00 +0530">{event * 10_000}</Workout>'
+        )
+        assert api.import_xml(export(workout, GOOD))["inserted"] == 2
+        assert [w.duration_min for w in store.all(Workout)] == [240]

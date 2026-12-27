@@ -180,7 +180,8 @@ generated from it, so drift fails the type check.
   ones, and it truncates large uploads.
 - Requests from other websites are refused before rate limiting, so they cannot use up the user's allowance.
 - Upload size caps, zip-bomb limits, a size limit per record, no entity expansion or DTD attribute defaults, rate limits on ingest and briefing refresh.
-- With an LLM key set, the summary JSON (daily aggregates, goals, event titles) goes to that provider. Nothing is sent without a key.
+- With an LLM key set, the summary JSON goes to that provider: daily averages, readiness, goals, check-in scores, event titles, and
+  exercise and session names with recent lifts. Nothing is sent without a key.
 
 ## Rejected
 
