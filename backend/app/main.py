@@ -9,7 +9,7 @@ from app.api.deps import Db
 from app.config import AppConfig, get_config
 from app.errors import UnexpectedErrorMiddleware, install_error_handlers
 from app.schemas.common import Envelope, ErrorEnvelope
-from app.security import LocalOnlyMiddleware
+from app.security import BodyLimitMiddleware, LocalOnlyMiddleware
 
 
 def create_app(config: AppConfig | None = None) -> FastAPI:
@@ -30,7 +30,8 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
         db.execute(text("SELECT 1"))
         return Envelope(data="ok")
 
-    # Last added runs first: Host check, CORS, crash handling, then the local-only gate.
+    # Last added runs first: Host check, CORS, crash handling, the local-only gate, the size cap.
+    app.add_middleware(BodyLimitMiddleware, config=config)
     app.add_middleware(LocalOnlyMiddleware, config=config)
     app.add_middleware(UnexpectedErrorMiddleware)
     app.add_middleware(

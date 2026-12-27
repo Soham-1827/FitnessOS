@@ -18,6 +18,7 @@ def add_water(
     row = WaterLog(amount_ml=body.amount_ml, logged_at=body.logged_at or now, source=source)
     db.add(row)
     db.flush()
+    db.refresh(row)
     return WaterOut.model_validate(row)
 
 
@@ -31,6 +32,7 @@ def add_meal(db: Session, body: MealIn, now: datetime, source: Source = Source.M
     )
     db.add(row)
     db.flush()
+    db.refresh(row)
     return MealOut.model_validate(row)
 
 

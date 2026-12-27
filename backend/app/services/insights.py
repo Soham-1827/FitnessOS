@@ -1,17 +1,22 @@
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import literal, select, union_all
+from sqlalchemy import literal, select, text, union_all
 from sqlalchemy.orm import Session, selectinload
 
+import app.coach as coach
 from app.analytics.adjustment import AdjustmentResult
 from app.analytics.series import Series
 from app.analytics.streaks import streak
 from app.analytics.trends import chart_points
+from app.coach import CoachProvider
+from app.coach.generate import write_takeaways
+from app.coach.reply import CoachError
 from app.config import AppConfig
-from app.enums import MetricName, Source
+from app.enums import LLMStatus, MetricName, Source
 from app.errors import AppError
 from app.models import (
+    BriefingCache,
     DailyCheckin,
     Event,
     HealthRecord,
@@ -27,13 +32,14 @@ from app.schemas.insights import (
     NutritionToday,
     Progress,
     Streak,
+    Takeaway,
     TodayOut,
     TrendPoint,
     TrendsOut,
     WaterToday,
 )
 from app.schemas.logs import CheckinOut, MealOut, WaterOut
-from app.services.briefing import briefing_for, build_state, metric_out, target_for
+from app.services.briefing import DayState, briefing_for, build_state, metric_out, target_for
 from app.services.gym_stats import rounded, workouts_out
 from app.services.history import DayView, load_history
 from app.services.settings import get_settings
@@ -53,6 +59,7 @@ STREAKS = (
     (MetricName.PROTEIN_G, "Protein"),
     (MetricName.WATER_ML, "Water"),
 )
+ONE_REFRESH_PER_DAY = text("SELECT pg_advisory_xact_lock(7203416, :day)")
 DEMO_TABLES = (HealthRecord, Workout, WaterLog, MealLog, Event, DailyCheckin)
 
 
@@ -82,10 +89,38 @@ def today(db: Session, now: datetime, config: AppConfig, day: date | None = None
 
 
 def refresh_briefing(db: Session, now: datetime, config: AppConfig) -> Briefing:
+    """The only place that calls an LLM. Any failure leaves the rule-based takeaways in place."""
     settings = get_settings(db)
     view = _view(settings, now, None)
+    # Two open tabs must not pay for the same briefing twice. The second finds the first's answer.
+    db.execute(ONE_REFRESH_PER_DAY, {"day": view.day.toordinal()})
     state = build_state(db, settings, load_history(db, settings, view), view)
+    current = briefing_for(db, state, config, now)
+    provider = coach.get_provider(config)
+    if provider is None or current.llm_status is LLMStatus.FRESH:
+        return current
+    takeaways, failure = _ask(provider, state)
+    db.merge(
+        BriefingCache(
+            date=view.day,
+            input_hash=state.input_hash,
+            summary=state.summary.model_dump(mode="json"),
+            takeaways=[takeaway.model_dump(mode="json") for takeaway in takeaways],
+            provider=provider.name,
+            model=provider.model,
+            error=failure,
+            generated_at=now,
+        )
+    )
+    db.flush()
     return briefing_for(db, state, config, now)
+
+
+def _ask(provider: CoachProvider, state: DayState) -> tuple[list[Takeaway], str | None]:
+    try:
+        return write_takeaways(provider, state.summary), None
+    except CoachError as error:
+        return [], str(error)
 
 
 def trends(db: Session, now: datetime, days: int) -> TrendsOut:

@@ -225,8 +225,12 @@ class TestKeep:
     def test_other_events_change_nothing(self) -> None:
         assert decide(Band.READY, HEAVY, OTHER).rule == "keep"
 
-    def test_no_plan(self) -> None:
-        assert decide(Band.READY, None).rule == "keep"
+    def test_no_plan_offers_an_optional_easy_session(self) -> None:
+        result = decide(Band.READY, None)
+        assert (result.rule, result.action) == ("keep", Action.KEEP)
+        assert result.session is not None
+        assert result.session.intensity is Intensity.EASY
+        assert result.changes == ()
 
 
 @pytest.mark.parametrize(

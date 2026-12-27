@@ -224,6 +224,12 @@ def test_any_day_can_be_opened(day: str, client: TestClient) -> None:
         check_error(response, response.status_code)
 
 
+def test_validation_hints_read_like_sentences(api: Api) -> None:
+    body = {**EVENT, "ends_at": "2026-03-19T09:00:00Z"}
+    error = api.error("POST", "/api/events", 422, "invalid_input", json=body)
+    assert error["hints"] == ["The event cannot end before it starts."]
+
+
 def test_unknown_routes_and_methods_use_the_envelope(client: TestClient) -> None:
     check_error(client.get("/api/nope"), 404)
     check_error(client.patch("/api/settings"), 405)

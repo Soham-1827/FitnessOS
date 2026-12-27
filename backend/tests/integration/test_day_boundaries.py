@@ -4,9 +4,12 @@ from datetime import datetime
 
 import pytest
 
+from app.models import DailyMetrics
 from tests.support.api import Api
+from tests.support.apple import export, steps
 from tests.support.arrange import named, use_timezone
-from tests.support.clock import NEW_YORK, Clock, local
+from tests.support.clock import KOLKATA, NEW_YORK, Clock, local
+from tests.support.store import Store
 
 
 def water_at(api: Api, moment: datetime, amount: int) -> None:
@@ -101,3 +104,23 @@ def test_ingested_records_follow_the_user_timezone(api: Api, clock: Clock) -> No
     api.ingest({"data": {"metrics": [metric]}})
     steps = named(api.get("/api/trends", days=7)["series"], "steps")
     assert [p["date"] for p in steps["points"] if p["value"]] == ["2026-03-17"]
+
+
+def test_changing_timezone_moves_samples_but_not_named_days(
+    api: Api, store: Store, clock: Clock
+) -> None:
+    clock.set(local("2026-03-18 12:00"))
+    # A total for "the 17th" is about the 17th wherever you are. A walk at 05:00 in Kolkata on the
+    # 18th took place on the evening of the 17th in New York
+    api.ingest({"date": "2026-03-17", "hrv": 60})
+    api.import_xml(export(steps(700, "2026-03-18 05:00", "2026-03-18 05:10")))
+    use_timezone(api, NEW_YORK)
+    (day,) = store.all(DailyMetrics)
+    assert (day.date.isoformat(), day.hrv, day.steps) == ("2026-03-17", 60, 700)
+    use_timezone(api, KOLKATA)
+    walk = store.day("2026-03-18")
+    total = store.day("2026-03-17")
+    assert walk is not None
+    assert (walk.steps, walk.hrv) == (700, None)
+    assert total is not None
+    assert (total.steps, total.hrv) == (None, 60)

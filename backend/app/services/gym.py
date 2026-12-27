@@ -38,12 +38,12 @@ SUMMARY_WEEKS = 8
 
 DEFAULT_PLAN = (
     PlannedSession(weekday=0, name="Push", focus=Focus.PUSH, intensity=Intensity.HEAVY),
-    PlannedSession(weekday=1, name="Pull", focus=Focus.PULL, intensity=Intensity.MODERATE),
-    PlannedSession(weekday=2, name="Easy run", focus=Focus.CARDIO, intensity=Intensity.EASY),
+    PlannedSession(weekday=1, name="Easy run", focus=Focus.CARDIO, intensity=Intensity.EASY),
+    PlannedSession(weekday=2, name="Pull", focus=Focus.PULL, intensity=Intensity.MODERATE),
     PlannedSession(weekday=3, name="Legs", focus=Focus.LEGS, intensity=Intensity.HEAVY),
-    PlannedSession(weekday=4, name="Upper", focus=Focus.UPPER, intensity=Intensity.MODERATE),
-    PlannedSession(weekday=5, name="Long run", focus=Focus.CARDIO, intensity=Intensity.MODERATE),
-    PlannedSession(weekday=6, name="Rest", focus=Focus.REST, intensity=Intensity.REST),
+    PlannedSession(weekday=4, name="Rest", focus=Focus.REST, intensity=Intensity.REST),
+    PlannedSession(weekday=5, name="Upper", focus=Focus.UPPER, intensity=Intensity.MODERATE),
+    PlannedSession(weekday=6, name="Long run", focus=Focus.CARDIO, intensity=Intensity.MODERATE),
 )
 
 
@@ -105,11 +105,15 @@ def create_workout(
 
 def add_sets(db: Session, workout_id: int, sets: Sequence[SetIn]) -> WorkoutOut:
     workout = _get(db, workout_id)
-    if workout.source is Source.DEMO:
-        # It holds the user's own sets now, so clearing demo data must not remove it.
-        workout.source = Source.MANUAL
+    claim_workout(workout)
     insert_sets(db, workout.id, sets)
     return get_workout(db, workout_id)
+
+
+def claim_workout(workout: Workout) -> None:
+    """A demo session holding the user's own sets is theirs, so clearing demo data must keep it."""
+    if workout.source is Source.DEMO:
+        workout.source = Source.MANUAL
 
 
 def insert_sets(db: Session, workout_id: int, sets: Sequence[SetIn]) -> list[int]:

@@ -2,6 +2,7 @@ from typing import Any
 
 import pytest
 
+from app.config import AppConfig
 from app.models import UserSettings
 from tests.support.api import Api
 from tests.support.store import Store
@@ -69,3 +70,11 @@ def test_targets_reach_the_today_view(api: Api) -> None:
     today = api.today()
     assert today["nutrition"]["calories"]["base_target"] == 3000
     assert today["water"]["progress"]["base_target"] == 2000
+
+
+def test_a_mistyped_app_timezone_does_not_stop_the_app(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = AppConfig(app_timezone="Asia/Colcutta")
+    monkeypatch.setattr("app.services.settings.get_config", lambda: config)
+    assert api.get("/api/settings")["timezone"] == "UTC"

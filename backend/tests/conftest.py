@@ -5,6 +5,7 @@ database is emptied before each test that uses it.
 """
 
 import os
+import random
 import socket
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -43,6 +44,13 @@ from tests.support.store import Store  # noqa: E402
 
 LOCAL_URL = "http://localhost:8000"
 LOOPBACK = "127.0.0.1"
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """TEST_ORDER_SEED=7 pytest ... shuffles the tests, to catch any that depend on each other."""
+    seed = os.environ.get("TEST_ORDER_SEED")
+    if seed:
+        random.Random(seed).shuffle(items)
 
 
 @pytest.fixture(autouse=True)

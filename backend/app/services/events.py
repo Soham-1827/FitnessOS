@@ -39,6 +39,7 @@ def create_event(db: Session, body: EventIn, now: datetime) -> EventOut:
     row = Event(**body.model_dump(), source=Source.MANUAL)
     db.add(row)
     db.flush()
+    db.refresh(row)
     return to_out(row, now)
 
 
@@ -49,6 +50,7 @@ def update_event(db: Session, event_id: int, body: EventIn, now: datetime) -> Ev
     # An edited demo event is the user's own now, so clearing demo data must not remove it.
     row.source = Source.MANUAL
     db.flush()
+    db.refresh(row)
     return to_out(row, now)
 
 

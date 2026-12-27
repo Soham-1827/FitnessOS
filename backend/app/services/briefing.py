@@ -326,9 +326,11 @@ def hash_inputs(summary: BriefingSummary) -> str:
     """Identity of what the takeaways were written from.
 
     The countdown to an event and the wording built from it change every minute without being news.
+    The rule and action stay in: the same flight can turn "keep" into "swap" as it gets closer.
     """
+    wording = {"headline", "rationale", "steps", "target_changes"}
     inputs = summary.model_dump(
-        mode="json", exclude={"adjustment": True, "events": {"__all__": {"hours_until"}}}
+        mode="json", exclude={"adjustment": wording, "events": {"__all__": {"hours_until"}}}
     )
     canonical = json.dumps(inputs, sort_keys=True, separators=(",", ":"))
     return md5(canonical.encode(), usedforsecurity=False).hexdigest()

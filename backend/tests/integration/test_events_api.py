@@ -1,11 +1,10 @@
-from datetime import datetime
 from typing import Any
 
 import pytest
 
 from app.models import Event
 from tests.support.api import Api
-from tests.support.clock import Clock, local
+from tests.support.clock import Clock
 from tests.support.store import Store
 
 # The clock stands at 2026-03-18 09:00 in Kolkata
@@ -83,10 +82,8 @@ def test_update_replaces_every_field(api: Api) -> None:
     assert changed["kind"] == "other"
     assert changed["notes"] is None
     assert changed["intensity"] == "medium"
-    (listed,) = api.get("/api/events")
-    assert datetime.fromisoformat(listed.pop("starts_at")) == local("2026-03-20 07:00")
-    changed.pop("starts_at")
-    assert listed == changed
+    assert changed["starts_at"] == "2026-03-20T01:30:00Z"
+    assert api.get("/api/events") == [changed]  # a write reads back exactly as it was answered
 
 
 def test_delete(api: Api, store: Store) -> None:

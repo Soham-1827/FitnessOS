@@ -153,12 +153,24 @@ still rise; a planned rest day stays rest (`keep`), and no plan becomes the easy
 `GET /api/today` never waits for an LLM. It returns the cached LLM takeaways if their `input_hash` still matches, otherwise the
 rule-based ones, with an `llm_status`: `off` (no key), `pending` (none generated today, the UI requests one), `fresh`, `stale`
 (inputs changed, the UI offers a refresh) or `failed`. The hash covers briefing inputs only (readiness, trends to yesterday,
-events, plan, check-in), so logging a glass of water does not invalidate it.
+events, plan, check-in, and which adjustment rule fired), so logging a glass of water does not invalidate it, but a flight coming
+inside the 24-hour window does.
 
 ## API
 
 Every response is `{ "success", "data", "error", "meta" }`. `backend/openapi.json` is the contract; frontend types are
 generated from it, so drift fails the type check.
+
+## MCP server
+
+`backend/mcp_server.py`, stdio, uses the services directly, so the API does not need to be running.
+
+| Tool | Writes | Notes |
+|---|---|---|
+| `get_daily_summary` | no | same data as Today |
+| `get_upcoming_events` | no | |
+| `get_trends` | no | 7 to 90 days, default 30 |
+| `log_quick_entry` | yes | not registered when `MCP_ALLOW_WRITES=false` |
 
 ## Security
 

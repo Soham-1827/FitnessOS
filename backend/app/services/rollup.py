@@ -65,7 +65,10 @@ ROLL_UP = """
         FROM picked WHERE metric IN ('resting_heart_rate', 'hrv') GROUP BY local_date, metric
     ), weights AS (
         SELECT DISTINCT ON (local_date) local_date, value
-        FROM picked WHERE metric = 'weight' ORDER BY local_date, end_at DESC, id DESC
+        FROM picked WHERE metric = 'weight'
+        -- A day total carries no time of day, so any timed reading is the better one.
+        ORDER BY local_date, (end_at = (local_date + time '12:00') AT TIME ZONE 'UTC'),
+                 end_at DESC, id DESC
     ), sleep_steps AS (
         SELECT local_date, source_name, start_at, end_at, value,
                max(end_at) OVER (
@@ -112,6 +115,9 @@ ROLL_UP = """
 
 DAYS = bindparam("days", type_=ARRAY(Date))
 
+# Held until commit, so a phone sync that lands during a long import is rolled up after it.
+ONE_AT_A_TIME = text("SELECT pg_advisory_xact_lock(7203415)")
+
 
 def day_total_moment(day: date) -> datetime:
     return datetime.combine(day, time(12), UTC)
@@ -123,6 +129,7 @@ def rebuild_days(db: Session, days: Iterable[date], tz: str) -> None:
     if not changed:
         return
     db.flush()
+    db.execute(ONE_AT_A_TIME)
     since = datetime.combine(min(changed), time.min, UTC) - SLEEP_MARGIN
     until = datetime.combine(max(changed), time.max, UTC) + SLEEP_MARGIN
     moved = db.execute(REGROUP_SLEEP, {"since": since, "until": until, "tz": tz}).scalars()
@@ -134,6 +141,7 @@ def rebuild_days(db: Session, days: Iterable[date], tz: str) -> None:
 
 def rebuild_all(db: Session, tz: str) -> None:
     db.flush()
+    db.execute(ONE_AT_A_TIME)
     always = {
         "since": datetime(1900, 1, 1, tzinfo=UTC),
         "until": datetime(9999, 1, 1, tzinfo=UTC),

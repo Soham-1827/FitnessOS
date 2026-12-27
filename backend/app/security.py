@@ -9,14 +9,17 @@ import secrets
 import time
 from collections import defaultdict, deque
 
+from starlette.datastructures import Headers
 from starlette.requests import Request
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import AppConfig
 from app.errors import error_response
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 INGEST_PREFIX = "/api/ingest/"
+XML_UPLOAD_PATH = "/api/ingest/xml"
+MULTIPART_OVERHEAD = 1024  # boundaries and part headers around the uploaded file
 
 
 def is_loopback(host: str | None) -> bool:
@@ -101,3 +104,62 @@ class LocalOnlyMiddleware:
         return scheme.lower() == "bearer" and secrets.compare_digest(
             given.strip().encode(), expected.get_secret_value().encode()
         )
+
+
+class BodyTooLargeError(Exception):
+    pass
+
+
+class BodyLimitMiddleware:
+    """Caps the request body by counting it as it arrives, since Content-Length can be left out."""
+
+    def __init__(self, app: ASGIApp, config: AppConfig) -> None:
+        self.app = app
+        self.config = config
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        limit = self._limit(scope["path"])
+        declared = Headers(scope=scope).get("content-length", "")
+        if declared.isdecimal() and int(declared) > limit:
+            await self._refuse(scope, receive, send)
+            return
+
+        received, exceeded, started = 0, False, False
+
+        async def counted_receive() -> Message:
+            nonlocal received, exceeded
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > limit:
+                exceeded = True
+                raise BodyTooLargeError
+            return message
+
+        async def guarded_send(message: Message) -> None:
+            # FastAPI turns the error above into its own 400. Ours replaces it.
+            nonlocal started
+            if exceeded and not started:
+                return
+            started = True
+            await send(message)
+
+        try:
+            await self.app(scope, counted_receive, guarded_send)
+        except BodyTooLargeError:
+            if started:
+                raise
+        if exceeded and not started:
+            await self._refuse(scope, receive, send)
+
+    def _limit(self, path: str) -> int:
+        if path == XML_UPLOAD_PATH:
+            return self.config.max_xml_upload_bytes + MULTIPART_OVERHEAD
+        return self.config.max_json_body_bytes
+
+    async def _refuse(self, scope: Scope, receive: Receive, send: Send) -> None:
+        response = error_response(413, "too_large", "The request is larger than the limit.")
+        response.headers["connection"] = "close"
+        await response(scope, receive, send)

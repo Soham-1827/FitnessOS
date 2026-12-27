@@ -73,6 +73,8 @@ def muscle_group(normalised: str) -> str | None:
 
 
 def _singular(word: str) -> str:
+    if word == "ups":  # pull ups, push ups, chin ups
+        return "up"
     if len(word) <= 3 or word.endswith("ss"):
         return word
     if word.endswith(("sses", "ches", "shes")):
