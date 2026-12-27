@@ -37,8 +37,7 @@ Tests are written from the design doc, not from the implementation, so they can 
 ## Environment notes
 
 - Docker Desktop's WSL integration is off on the development machine, so `docker compose` does not work inside WSL there.
-  `python -m scripts.local_postgres start` runs the same Postgres 16 without Docker or root. `docker-compose.yml` has not
-  been run yet.
+  `python -m scripts.local_postgres start` runs the same Postgres 16 without Docker or root. CI covers the Docker path.
 - Tools are slow on `/mnt/d`. A virtualenv on the Linux disk is much faster:
   `export UV_PROJECT_ENVIRONMENT=~/.cache/fitness-os/venv`.
 
