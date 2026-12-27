@@ -106,7 +106,8 @@ Units are converted (kJ to kcal, lb to kg).
 | Streak | consecutive days meeting the target. An unfinished today neither extends nor breaks it |
 | Volume | sum of reps x weight over working sets (warm-ups excluded) |
 | e1RM | Epley: `weight x (1 + reps / 30)`; for 1 rep, the weight itself |
-| Overload | compared with the previous session of the same exercise: `progressed`, `held`, `regressed`, `first` |
+| Overload | against the previous session of the same exercise. `progressed`: e1RM ≥ +1%, or volume ≥ +2.5% with top weight not lower. `regressed`: e1RM ≤ -2.5%, or volume ≤ -10% with top weight not higher. Otherwise `held`; `first` with no history. Bodyweight lifts compare total reps |
+| Next target | top RPE ≤ 8: +2.5 kg, same reps. RPE above 8 and below 9.5, or not logged: same weight, +1 rep. RPE ≥ 9.5: repeat. Bodyweight: +1 rep |
 
 **Readiness (0 to 100).** Each component scores 0 to 100, then a weighted mean over the components that have data:
 
@@ -136,6 +137,13 @@ and returns one action (`keep`, `reduce`, `swap`, `rest`), a concrete session, o
 6. Late dinner today: keep the session; hold back about 30% of calories for the evening.
 7. Otherwise: keep the plan.
 
+## Briefing lifecycle
+
+`GET /api/today` never waits for an LLM. It returns the cached LLM takeaways if their `input_hash` still matches, otherwise the
+rule-based ones, with an `llm_status`: `off` (no key), `pending` (none generated today, the UI requests one), `fresh`, `stale`
+(inputs changed, the UI offers a refresh) or `failed`. The hash covers briefing inputs only (readiness, trends to yesterday,
+events, plan, check-in), so logging a glass of water does not invalidate it.
+
 ## API
 
 Every response is `{ "success", "data", "error", "meta" }`. `backend/openapi.json` is the contract; frontend types are
@@ -145,7 +153,8 @@ generated from it, so drift fails the type check.
 
 - Non-loopback clients can only reach `/api/ingest/*`, and only with `INGEST_TOKEN`. No token set means no LAN access.
 - State-changing requests with a foreign `Origin` are refused, and `Host` is allow-listed (CSRF, DNS rebinding).
-- `next dev` and `next start` bind to `127.0.0.1`; otherwise the Next proxy would expose the API to the LAN.
+- The browser calls the API directly with a CORS allow-list. There is no Next.js proxy: it would make LAN requests look like loopback
+  ones, and it truncates large uploads.
 - Upload size caps, zip-bomb limits, no entity expansion, rate limits on ingest and briefing refresh.
 - With an LLM key set, the summary JSON (daily aggregates, goals, event titles) goes to that provider. Nothing is sent without a key.
 

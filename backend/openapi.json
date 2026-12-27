@@ -1,0 +1,5224 @@
+{
+  "components": {
+    "schemas": {
+      "Action": {
+        "enum": [
+          "keep",
+          "reduce",
+          "swap",
+          "rest"
+        ],
+        "title": "Action",
+        "type": "string"
+      },
+      "Adjustment": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "headline": {
+            "title": "Headline",
+            "type": "string"
+          },
+          "planned": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlannedSession"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_changes": {
+            "items": {
+              "$ref": "#/components/schemas/TargetChange"
+            },
+            "title": "Target Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rule",
+          "action",
+          "headline",
+          "rationale",
+          "planned",
+          "session",
+          "target_changes"
+        ],
+        "title": "Adjustment",
+        "type": "object"
+      },
+      "ApiError": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "hints": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ApiError",
+        "type": "object"
+      },
+      "Band": {
+        "enum": [
+          "ready",
+          "moderate",
+          "recover"
+        ],
+        "title": "Band",
+        "type": "string"
+      },
+      "Body_ingest_xml": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "export.xml or export.zip",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_ingest_xml",
+        "type": "object"
+      },
+      "Briefing": {
+        "properties": {
+          "adjustment": {
+            "$ref": "#/components/schemas/Adjustment"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "llm_status": {
+            "$ref": "#/components/schemas/LLMStatus"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider": {
+            "description": "rules, anthropic, openai or gemini",
+            "title": "Provider",
+            "type": "string"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/Readiness"
+          },
+          "takeaways": {
+            "items": {
+              "$ref": "#/components/schemas/Takeaway"
+            },
+            "title": "Takeaways",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "readiness",
+          "adjustment",
+          "takeaways",
+          "provider",
+          "model",
+          "llm_status",
+          "generated_at"
+        ],
+        "title": "Briefing",
+        "type": "object"
+      },
+      "CardioEntry": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/WorkoutKind"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Min"
+          },
+          "kind": {
+            "const": "cardio",
+            "default": "cardio",
+            "title": "Kind",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "activity"
+        ],
+        "title": "CardioEntry",
+        "type": "object"
+      },
+      "CheckinIn": {
+        "additionalProperties": false,
+        "description": "1 is lowest. Soreness 5 means very sore.",
+        "properties": {
+          "adherence": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Adherence",
+            "type": "integer"
+          },
+          "energy": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Energy",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "soreness": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Soreness",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "energy",
+          "soreness",
+          "adherence"
+        ],
+        "title": "CheckinIn",
+        "type": "object"
+      },
+      "CheckinOut": {
+        "properties": {
+          "adherence": {
+            "title": "Adherence",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "energy": {
+            "title": "Energy",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "soreness": {
+            "title": "Soreness",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "energy",
+          "soreness",
+          "adherence",
+          "notes"
+        ],
+        "title": "CheckinOut",
+        "type": "object"
+      },
+      "Deleted": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "Deleted",
+        "type": "object"
+      },
+      "Direction": {
+        "enum": [
+          "up",
+          "down",
+          "flat"
+        ],
+        "title": "Direction",
+        "type": "string"
+      },
+      "EntryRef": {
+        "additionalProperties": false,
+        "description": "Points at the rows a quick-add created, so it can be undone.",
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "water",
+              "meal",
+              "sets",
+              "weight",
+              "sleep",
+              "cardio"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ids"
+        ],
+        "title": "EntryRef",
+        "type": "object"
+      },
+      "Envelope_Briefing_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Briefing"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[Briefing]",
+        "type": "object"
+      },
+      "Envelope_CheckinOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CheckinOut"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[CheckinOut]",
+        "type": "object"
+      },
+      "Envelope_Deleted_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Deleted"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[Deleted]",
+        "type": "object"
+      },
+      "Envelope_EventOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EventOut"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[EventOut]",
+        "type": "object"
+      },
+      "Envelope_ExerciseProgress_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ExerciseProgress"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[ExerciseProgress]",
+        "type": "object"
+      },
+      "Envelope_GymSummary_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/GymSummary"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[GymSummary]",
+        "type": "object"
+      },
+      "Envelope_IngestResult_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IngestResult"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[IngestResult]",
+        "type": "object"
+      },
+      "Envelope_MealOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MealOut"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[MealOut]",
+        "type": "object"
+      },
+      "Envelope_QuickAddOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QuickAddOut"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[QuickAddOut]",
+        "type": "object"
+      },
+      "Envelope_QuickAddPreview_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QuickAddPreview"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[QuickAddPreview]",
+        "type": "object"
+      },
+      "Envelope_SettingsOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SettingsOut"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[SettingsOut]",
+        "type": "object"
+      },
+      "Envelope_TodayOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TodayOut"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[TodayOut]",
+        "type": "object"
+      },
+      "Envelope_TrendsOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TrendsOut"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[TrendsOut]",
+        "type": "object"
+      },
+      "Envelope_WaterOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WaterOut"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[WaterOut]",
+        "type": "object"
+      },
+      "Envelope_WorkoutOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WorkoutOut"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[WorkoutOut]",
+        "type": "object"
+      },
+      "Envelope_list_EventOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[EventOut]]",
+        "type": "object"
+      },
+      "Envelope_list_ExerciseSummary__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSummary"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[ExerciseSummary]]",
+        "type": "object"
+      },
+      "Envelope_list_IngestResult__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/IngestResult"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[IngestResult]]",
+        "type": "object"
+      },
+      "Envelope_list_PlannedSession__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedSession"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[PlannedSession]]",
+        "type": "object"
+      },
+      "Envelope_list_WorkoutOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[WorkoutOut]]",
+        "type": "object"
+      },
+      "Envelope_str_": {
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "null"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[str]",
+        "type": "object"
+      },
+      "ErrorEnvelope": {
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "null"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ApiError"
+          },
+          "meta": {
+            "title": "Meta",
+            "type": "null"
+          },
+          "success": {
+            "const": false,
+            "default": false,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorEnvelope",
+        "type": "object"
+      },
+      "EventIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "intensity": {
+            "$ref": "#/components/schemas/Level",
+            "default": "medium"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "kind",
+          "starts_at"
+        ],
+        "title": "EventIn",
+        "type": "object"
+      },
+      "EventKind": {
+        "enum": [
+          "race",
+          "trip",
+          "flight",
+          "late_dinner",
+          "busy_day",
+          "exam",
+          "other"
+        ],
+        "title": "EventKind",
+        "type": "string"
+      },
+      "EventOut": {
+        "properties": {
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "hours_until": {
+            "description": "Negative once the event has started",
+            "title": "Hours Until",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "intensity": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "starts_at",
+          "ends_at",
+          "intensity",
+          "notes",
+          "source",
+          "hours_until"
+        ],
+        "title": "EventOut",
+        "type": "object"
+      },
+      "ExerciseBlock": {
+        "properties": {
+          "e1rm_kg": {
+            "title": "E1Rm Kg",
+            "type": "number"
+          },
+          "exercise_id": {
+            "title": "Exercise Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overload": {
+            "$ref": "#/components/schemas/Overload"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetOut"
+            },
+            "title": "Sets",
+            "type": "array"
+          },
+          "top_weight_kg": {
+            "title": "Top Weight Kg",
+            "type": "number"
+          },
+          "total_reps": {
+            "title": "Total Reps",
+            "type": "integer"
+          },
+          "volume_kg": {
+            "title": "Volume Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "exercise_id",
+          "name",
+          "sets",
+          "volume_kg",
+          "top_weight_kg",
+          "e1rm_kg",
+          "total_reps",
+          "overload"
+        ],
+        "title": "ExerciseBlock",
+        "type": "object"
+      },
+      "ExerciseProgress": {
+        "properties": {
+          "exercise": {
+            "$ref": "#/components/schemas/ExerciseSummary"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSession"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "exercise",
+          "sessions"
+        ],
+        "title": "ExerciseProgress",
+        "type": "object"
+      },
+      "ExerciseSession": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "e1rm_kg": {
+            "title": "E1Rm Kg",
+            "type": "number"
+          },
+          "top_weight_kg": {
+            "title": "Top Weight Kg",
+            "type": "number"
+          },
+          "total_reps": {
+            "title": "Total Reps",
+            "type": "integer"
+          },
+          "volume_kg": {
+            "title": "Volume Kg",
+            "type": "number"
+          },
+          "working_sets": {
+            "title": "Working Sets",
+            "type": "integer"
+          },
+          "workout_id": {
+            "title": "Workout Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "workout_id",
+          "date",
+          "volume_kg",
+          "top_weight_kg",
+          "e1rm_kg",
+          "total_reps",
+          "working_sets"
+        ],
+        "title": "ExerciseSession",
+        "type": "object"
+      },
+      "ExerciseSummary": {
+        "properties": {
+          "best_e1rm_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best E1Rm Kg"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Date"
+          },
+          "last_top_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Top Weight Kg"
+          },
+          "muscle_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Muscle Group"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverloadStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "muscle_group",
+          "sessions",
+          "last_date",
+          "last_top_weight_kg",
+          "best_e1rm_kg",
+          "status",
+          "next_target"
+        ],
+        "title": "ExerciseSummary",
+        "type": "object"
+      },
+      "FlatDay": {
+        "description": "One day of totals, as an iOS Shortcut would send it. Omitted fields are left untouched.",
+        "properties": {
+          "active_calories": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Calories"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "hrv": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv"
+          },
+          "resting_heart_rate": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 20.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resting Heart Rate"
+          },
+          "sleep_hours": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Hours"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "maximum": 200000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 20.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "workouts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FlatWorkout"
+            },
+            "title": "Workouts",
+            "type": "array"
+          }
+        },
+        "title": "FlatDay",
+        "type": "object"
+      },
+      "FlatWorkout": {
+        "properties": {
+          "active_calories": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Calories"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Min"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "name": {
+            "maxLength": 120,
+            "title": "Name",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "start"
+        ],
+        "title": "FlatWorkout",
+        "type": "object"
+      },
+      "Focus": {
+        "enum": [
+          "push",
+          "pull",
+          "legs",
+          "upper",
+          "full_body",
+          "cardio",
+          "mobility",
+          "rest"
+        ],
+        "title": "Focus",
+        "type": "string"
+      },
+      "GymSummary": {
+        "properties": {
+          "load_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Ratio"
+          },
+          "sessions_target": {
+            "title": "Sessions Target",
+            "type": "integer"
+          },
+          "sessions_this_week": {
+            "title": "Sessions This Week",
+            "type": "integer"
+          },
+          "volume_last_week_kg": {
+            "title": "Volume Last Week Kg",
+            "type": "number"
+          },
+          "volume_this_week_kg": {
+            "title": "Volume This Week Kg",
+            "type": "number"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/WeekVolume"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions_this_week",
+          "sessions_target",
+          "volume_this_week_kg",
+          "volume_last_week_kg",
+          "load_ratio",
+          "weeks"
+        ],
+        "title": "GymSummary",
+        "type": "object"
+      },
+      "HealthExportIn": {
+        "description": "Three accepted shapes: one flat day, `days` with several, or Health Auto Export's `data`.",
+        "properties": {
+          "active_calories": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Calories"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Health Auto Export body: {\"metrics\": [...], \"workouts\": [...]}",
+            "title": "Data"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "days": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FlatDay"
+            },
+            "maxItems": 4000,
+            "title": "Days",
+            "type": "array"
+          },
+          "hrv": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv"
+          },
+          "resting_heart_rate": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 20.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resting Heart Rate"
+          },
+          "sleep_hours": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Hours"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "maximum": 200000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 20.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "workouts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FlatWorkout"
+            },
+            "title": "Workouts",
+            "type": "array"
+          }
+        },
+        "title": "HealthExportIn",
+        "type": "object"
+      },
+      "IngestKind": {
+        "enum": [
+          "json",
+          "xml"
+        ],
+        "title": "IngestKind",
+        "type": "string"
+      },
+      "IngestResult": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duplicates": {
+            "title": "Duplicates",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "inserted": {
+            "title": "Inserted",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IngestKind"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IngestStatus"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "seen",
+          "inserted",
+          "updated",
+          "duplicates",
+          "skipped",
+          "error",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "IngestResult",
+        "type": "object"
+      },
+      "IngestStatus": {
+        "enum": [
+          "running",
+          "completed",
+          "failed"
+        ],
+        "title": "IngestStatus",
+        "type": "string"
+      },
+      "Intensity": {
+        "enum": [
+          "heavy",
+          "moderate",
+          "easy",
+          "rest"
+        ],
+        "title": "Intensity",
+        "type": "string"
+      },
+      "LLMStatus": {
+        "enum": [
+          "off",
+          "pending",
+          "fresh",
+          "stale",
+          "failed"
+        ],
+        "title": "LLMStatus",
+        "type": "string"
+      },
+      "Level": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Level",
+        "type": "string"
+      },
+      "MealEntry": {
+        "properties": {
+          "calories": {
+            "title": "Calories",
+            "type": "integer"
+          },
+          "carbs_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs G"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "fat_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat G"
+          },
+          "kind": {
+            "const": "meal",
+            "default": "meal",
+            "title": "Kind",
+            "type": "string"
+          },
+          "protein_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein G"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "description",
+          "calories"
+        ],
+        "title": "MealEntry",
+        "type": "object"
+      },
+      "MealIn": {
+        "additionalProperties": false,
+        "properties": {
+          "calories": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Calories",
+            "type": "integer"
+          },
+          "carbs_g": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs G"
+          },
+          "description": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "fat_g": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat G"
+          },
+          "logged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logged At"
+          },
+          "protein_g": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein G"
+          }
+        },
+        "required": [
+          "description",
+          "calories"
+        ],
+        "title": "MealIn",
+        "type": "object"
+      },
+      "MealOut": {
+        "properties": {
+          "calories": {
+            "title": "Calories",
+            "type": "integer"
+          },
+          "carbs_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs G"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "fat_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat G"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "logged_at": {
+            "format": "date-time",
+            "title": "Logged At",
+            "type": "string"
+          },
+          "protein_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein G"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "required": [
+          "id",
+          "logged_at",
+          "description",
+          "calories",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "source"
+        ],
+        "title": "MealOut",
+        "type": "object"
+      },
+      "Meta": {
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Meta",
+        "type": "object"
+      },
+      "MetricName": {
+        "description": "Everything that can be charted or trended.",
+        "enum": [
+          "sleep_hours",
+          "hrv",
+          "resting_heart_rate",
+          "steps",
+          "active_calories",
+          "weight_kg",
+          "calories_in",
+          "protein_g",
+          "energy_balance",
+          "water_ml",
+          "training_volume"
+        ],
+        "title": "MetricName",
+        "type": "string"
+      },
+      "MetricSeries": {
+        "properties": {
+          "avg_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg 30D"
+          },
+          "avg_30d_days": {
+            "title": "Avg 30D Days",
+            "type": "integer"
+          },
+          "avg_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg 7D"
+          },
+          "avg_7d_days": {
+            "description": "How many of the 7 days had data",
+            "title": "Avg 7D Days",
+            "type": "integer"
+          },
+          "delta_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7-day average minus the previous 7-day average",
+            "title": "Delta 7D"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Direction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "latest_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Date"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/MetricName"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "tone": {
+            "$ref": "#/components/schemas/Tone",
+            "description": "Whether the direction is good for this metric"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "latest",
+          "latest_date",
+          "avg_7d",
+          "avg_7d_days",
+          "avg_30d",
+          "avg_30d_days",
+          "delta_7d",
+          "direction",
+          "tone",
+          "target",
+          "points"
+        ],
+        "title": "MetricSeries",
+        "type": "object"
+      },
+      "MetricTrend": {
+        "properties": {
+          "avg_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg 30D"
+          },
+          "avg_30d_days": {
+            "title": "Avg 30D Days",
+            "type": "integer"
+          },
+          "avg_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg 7D"
+          },
+          "avg_7d_days": {
+            "description": "How many of the 7 days had data",
+            "title": "Avg 7D Days",
+            "type": "integer"
+          },
+          "delta_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "7-day average minus the previous 7-day average",
+            "title": "Delta 7D"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Direction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "latest_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Date"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/MetricName"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "tone": {
+            "$ref": "#/components/schemas/Tone",
+            "description": "Whether the direction is good for this metric"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "latest",
+          "latest_date",
+          "avg_7d",
+          "avg_7d_days",
+          "avg_30d",
+          "avg_30d_days",
+          "delta_7d",
+          "direction",
+          "tone",
+          "target"
+        ],
+        "title": "MetricTrend",
+        "type": "object"
+      },
+      "NextTarget": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reps": {
+            "title": "Reps",
+            "type": "integer"
+          },
+          "weight_kg": {
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "weight_kg",
+          "reps",
+          "reason"
+        ],
+        "title": "NextTarget",
+        "type": "object"
+      },
+      "NutritionToday": {
+        "properties": {
+          "calories": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "carbs_g": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "fat_g": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealOut"
+            },
+            "title": "Meals",
+            "type": "array"
+          },
+          "protein_g": {
+            "$ref": "#/components/schemas/Progress"
+          }
+        },
+        "required": [
+          "calories",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "meals"
+        ],
+        "title": "NutritionToday",
+        "type": "object"
+      },
+      "Overload": {
+        "description": "This session against the previous one for the same exercise.",
+        "properties": {
+          "e1rm_delta_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E1Rm Delta Kg"
+          },
+          "previous_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Date"
+          },
+          "reps_delta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps Delta"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OverloadStatus"
+          },
+          "top_weight_delta_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Weight Delta Kg"
+          },
+          "volume_delta_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Delta Kg"
+          },
+          "volume_delta_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Delta Pct"
+          }
+        },
+        "required": [
+          "status",
+          "previous_date",
+          "volume_delta_kg",
+          "volume_delta_pct",
+          "top_weight_delta_kg",
+          "e1rm_delta_kg",
+          "reps_delta"
+        ],
+        "title": "Overload",
+        "type": "object"
+      },
+      "OverloadStatus": {
+        "enum": [
+          "first",
+          "progressed",
+          "held",
+          "regressed"
+        ],
+        "title": "OverloadStatus",
+        "type": "string"
+      },
+      "ParsedSet": {
+        "properties": {
+          "reps": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Reps",
+            "type": "integer"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "weight_kg": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "reps",
+          "weight_kg"
+        ],
+        "title": "ParsedSet",
+        "type": "object"
+      },
+      "PlannedSession": {
+        "properties": {
+          "focus": {
+            "$ref": "#/components/schemas/Focus"
+          },
+          "intensity": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "weekday": {
+            "description": "0 is Monday",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "name",
+          "focus",
+          "intensity"
+        ],
+        "title": "PlannedSession",
+        "type": "object"
+      },
+      "Progress": {
+        "properties": {
+          "base_target": {
+            "title": "Base Target",
+            "type": "number"
+          },
+          "pct": {
+            "description": "0 to 100 and beyond, against the adjusted target",
+            "title": "Pct",
+            "type": "number"
+          },
+          "remaining": {
+            "description": "Never below zero",
+            "title": "Remaining",
+            "type": "number"
+          },
+          "target": {
+            "description": "After today's adjustment",
+            "title": "Target",
+            "type": "number"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "target",
+          "base_target",
+          "remaining",
+          "pct"
+        ],
+        "title": "Progress",
+        "type": "object"
+      },
+      "QuickAddIn": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "QuickAddIn",
+        "type": "object"
+      },
+      "QuickAddOut": {
+        "properties": {
+          "entry": {
+            "discriminator": {
+              "mapping": {
+                "cardio": "#/components/schemas/CardioEntry",
+                "meal": "#/components/schemas/MealEntry",
+                "sets": "#/components/schemas/SetsEntry",
+                "sleep": "#/components/schemas/SleepEntry",
+                "water": "#/components/schemas/WaterEntry",
+                "weight": "#/components/schemas/WeightEntry"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WaterEntry"
+              },
+              {
+                "$ref": "#/components/schemas/MealEntry"
+              },
+              {
+                "$ref": "#/components/schemas/SetsEntry"
+              },
+              {
+                "$ref": "#/components/schemas/WeightEntry"
+              },
+              {
+                "$ref": "#/components/schemas/SleepEntry"
+              },
+              {
+                "$ref": "#/components/schemas/CardioEntry"
+              }
+            ],
+            "title": "Entry"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/EntryRef"
+          }
+        },
+        "required": [
+          "entry",
+          "ref"
+        ],
+        "title": "QuickAddOut",
+        "type": "object"
+      },
+      "QuickAddPreview": {
+        "properties": {
+          "entry": {
+            "discriminator": {
+              "mapping": {
+                "cardio": "#/components/schemas/CardioEntry",
+                "meal": "#/components/schemas/MealEntry",
+                "sets": "#/components/schemas/SetsEntry",
+                "sleep": "#/components/schemas/SleepEntry",
+                "water": "#/components/schemas/WaterEntry",
+                "weight": "#/components/schemas/WeightEntry"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WaterEntry"
+              },
+              {
+                "$ref": "#/components/schemas/MealEntry"
+              },
+              {
+                "$ref": "#/components/schemas/SetsEntry"
+              },
+              {
+                "$ref": "#/components/schemas/WeightEntry"
+              },
+              {
+                "$ref": "#/components/schemas/SleepEntry"
+              },
+              {
+                "$ref": "#/components/schemas/CardioEntry"
+              }
+            ],
+            "title": "Entry"
+          }
+        },
+        "required": [
+          "entry"
+        ],
+        "title": "QuickAddPreview",
+        "type": "object"
+      },
+      "Readiness": {
+        "properties": {
+          "band": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Band"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ReadinessComponent"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "score",
+          "band",
+          "components"
+        ],
+        "title": "Readiness",
+        "type": "object"
+      },
+      "ReadinessComponent": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "score",
+          "weight",
+          "detail"
+        ],
+        "title": "ReadinessComponent",
+        "type": "object"
+      },
+      "SessionPlan": {
+        "properties": {
+          "duration_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Min"
+          },
+          "focus": {
+            "$ref": "#/components/schemas/Focus"
+          },
+          "intensity": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "focus",
+          "intensity",
+          "duration_min",
+          "steps"
+        ],
+        "title": "SessionPlan",
+        "type": "object"
+      },
+      "SetIn": {
+        "additionalProperties": false,
+        "properties": {
+          "exercise": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Exercise",
+            "type": "string"
+          },
+          "is_warmup": {
+            "default": false,
+            "title": "Is Warmup",
+            "type": "boolean"
+          },
+          "reps": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Reps",
+            "type": "integer"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "weight_kg": {
+            "default": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "exercise",
+          "reps"
+        ],
+        "title": "SetIn",
+        "type": "object"
+      },
+      "SetOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_warmup": {
+            "title": "Is Warmup",
+            "type": "boolean"
+          },
+          "reps": {
+            "title": "Reps",
+            "type": "integer"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "set_index": {
+            "title": "Set Index",
+            "type": "integer"
+          },
+          "weight_kg": {
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "set_index",
+          "reps",
+          "weight_kg",
+          "rpe",
+          "is_warmup"
+        ],
+        "title": "SetOut",
+        "type": "object"
+      },
+      "SetsEntry": {
+        "properties": {
+          "exercise": {
+            "title": "Exercise",
+            "type": "string"
+          },
+          "kind": {
+            "const": "sets",
+            "default": "sets",
+            "title": "Kind",
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/ParsedSet"
+            },
+            "title": "Sets",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "exercise",
+          "sets"
+        ],
+        "title": "SetsEntry",
+        "type": "object"
+      },
+      "SetsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sets"
+        ],
+        "title": "SetsIn",
+        "type": "object"
+      },
+      "SettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "calorie_target": {
+            "maximum": 10000.0,
+            "minimum": 800.0,
+            "title": "Calorie Target",
+            "type": "integer"
+          },
+          "carbs_target_g": {
+            "maximum": 1500.0,
+            "minimum": 0.0,
+            "title": "Carbs Target G",
+            "type": "integer"
+          },
+          "fat_target_g": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Fat Target G",
+            "type": "integer"
+          },
+          "protein_target_g": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Protein Target G",
+            "type": "integer"
+          },
+          "resting_calories": {
+            "maximum": 5000.0,
+            "minimum": 800.0,
+            "title": "Resting Calories",
+            "type": "integer"
+          },
+          "sleep_target_hours": {
+            "maximum": 12.0,
+            "minimum": 4.0,
+            "title": "Sleep Target Hours",
+            "type": "number"
+          },
+          "steps_target": {
+            "maximum": 100000.0,
+            "minimum": 500.0,
+            "title": "Steps Target",
+            "type": "integer"
+          },
+          "target_weight_kg": {
+            "anyOf": [
+              {
+                "maximum": 400.0,
+                "minimum": 25.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Weight Kg"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "water_target_ml": {
+            "maximum": 10000.0,
+            "minimum": 500.0,
+            "title": "Water Target Ml",
+            "type": "integer"
+          },
+          "weekly_sessions_target": {
+            "maximum": 14.0,
+            "minimum": 0.0,
+            "title": "Weekly Sessions Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "timezone",
+          "calorie_target",
+          "protein_target_g",
+          "carbs_target_g",
+          "fat_target_g",
+          "water_target_ml",
+          "steps_target",
+          "sleep_target_hours",
+          "weekly_sessions_target",
+          "resting_calories"
+        ],
+        "title": "SettingsIn",
+        "type": "object"
+      },
+      "SettingsOut": {
+        "properties": {
+          "calorie_target": {
+            "title": "Calorie Target",
+            "type": "integer"
+          },
+          "carbs_target_g": {
+            "title": "Carbs Target G",
+            "type": "integer"
+          },
+          "fat_target_g": {
+            "title": "Fat Target G",
+            "type": "integer"
+          },
+          "protein_target_g": {
+            "title": "Protein Target G",
+            "type": "integer"
+          },
+          "resting_calories": {
+            "title": "Resting Calories",
+            "type": "integer"
+          },
+          "sleep_target_hours": {
+            "title": "Sleep Target Hours",
+            "type": "number"
+          },
+          "steps_target": {
+            "title": "Steps Target",
+            "type": "integer"
+          },
+          "target_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Weight Kg"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "water_target_ml": {
+            "title": "Water Target Ml",
+            "type": "integer"
+          },
+          "weekly_sessions_target": {
+            "title": "Weekly Sessions Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "timezone",
+          "calorie_target",
+          "protein_target_g",
+          "carbs_target_g",
+          "fat_target_g",
+          "water_target_ml",
+          "steps_target",
+          "sleep_target_hours",
+          "weekly_sessions_target",
+          "resting_calories",
+          "target_weight_kg"
+        ],
+        "title": "SettingsOut",
+        "type": "object"
+      },
+      "SleepEntry": {
+        "properties": {
+          "hours": {
+            "title": "Hours",
+            "type": "number"
+          },
+          "kind": {
+            "const": "sleep",
+            "default": "sleep",
+            "title": "Kind",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "hours"
+        ],
+        "title": "SleepEntry",
+        "type": "object"
+      },
+      "Source": {
+        "enum": [
+          "manual",
+          "quick_add",
+          "apple_health",
+          "demo"
+        ],
+        "title": "Source",
+        "type": "string"
+      },
+      "Streak": {
+        "properties": {
+          "best": {
+            "title": "Best",
+            "type": "integer"
+          },
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "current",
+          "best"
+        ],
+        "title": "Streak",
+        "type": "object"
+      },
+      "Takeaway": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tone": {
+            "$ref": "#/components/schemas/Tone",
+            "default": "neutral"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "Takeaway",
+        "type": "object"
+      },
+      "TargetChange": {
+        "properties": {
+          "adjusted": {
+            "title": "Adjusted",
+            "type": "number"
+          },
+          "base": {
+            "title": "Base",
+            "type": "number"
+          },
+          "key": {
+            "description": "calories, carbs_g or water_ml",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "base",
+          "adjusted",
+          "unit"
+        ],
+        "title": "TargetChange",
+        "type": "object"
+      },
+      "TodayOut": {
+        "properties": {
+          "briefing": {
+            "$ref": "#/components/schemas/Briefing"
+          },
+          "checkin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckinOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "has_demo_data": {
+            "title": "Has Demo Data",
+            "type": "boolean"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricTrend"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/NutritionToday"
+          },
+          "planned": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlannedSession"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "streaks": {
+            "items": {
+              "$ref": "#/components/schemas/Streak"
+            },
+            "title": "Streaks",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "upcoming": {
+            "description": "In progress, or starting within 48 hours",
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "title": "Upcoming",
+            "type": "array"
+          },
+          "water": {
+            "$ref": "#/components/schemas/WaterToday"
+          },
+          "workouts": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutOut"
+            },
+            "title": "Workouts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "timezone",
+          "briefing",
+          "metrics",
+          "nutrition",
+          "water",
+          "steps",
+          "planned",
+          "workouts",
+          "checkin",
+          "upcoming",
+          "streaks",
+          "has_demo_data"
+        ],
+        "title": "TodayOut",
+        "type": "object"
+      },
+      "Tone": {
+        "enum": [
+          "good",
+          "caution",
+          "alert",
+          "neutral"
+        ],
+        "title": "Tone",
+        "type": "string"
+      },
+      "TrendPoint": {
+        "properties": {
+          "avg_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg 7D"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "date",
+          "value",
+          "avg_7d"
+        ],
+        "title": "TrendPoint",
+        "type": "object"
+      },
+      "TrendsOut": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/MetricSeries"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "streaks": {
+            "items": {
+              "$ref": "#/components/schemas/Streak"
+            },
+            "title": "Streaks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "series",
+          "streaks"
+        ],
+        "title": "TrendsOut",
+        "type": "object"
+      },
+      "WaterEntry": {
+        "properties": {
+          "amount_ml": {
+            "title": "Amount Ml",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "water",
+            "default": "water",
+            "title": "Kind",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "amount_ml"
+        ],
+        "title": "WaterEntry",
+        "type": "object"
+      },
+      "WaterIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_ml": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 5000.0,
+            "title": "Amount Ml",
+            "type": "integer"
+          },
+          "logged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logged At"
+          }
+        },
+        "required": [
+          "amount_ml"
+        ],
+        "title": "WaterIn",
+        "type": "object"
+      },
+      "WaterOut": {
+        "properties": {
+          "amount_ml": {
+            "title": "Amount Ml",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "logged_at": {
+            "format": "date-time",
+            "title": "Logged At",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "required": [
+          "id",
+          "logged_at",
+          "amount_ml",
+          "source"
+        ],
+        "title": "WaterOut",
+        "type": "object"
+      },
+      "WaterToday": {
+        "properties": {
+          "logs": {
+            "items": {
+              "$ref": "#/components/schemas/WaterOut"
+            },
+            "title": "Logs",
+            "type": "array"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          }
+        },
+        "required": [
+          "progress",
+          "logs"
+        ],
+        "title": "WaterToday",
+        "type": "object"
+      },
+      "WeekVolume": {
+        "properties": {
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "volume_kg": {
+            "title": "Volume Kg",
+            "type": "number"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "volume_kg",
+          "sessions"
+        ],
+        "title": "WeekVolume",
+        "type": "object"
+      },
+      "WeightEntry": {
+        "properties": {
+          "kind": {
+            "const": "weight",
+            "default": "weight",
+            "title": "Kind",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "weight_kg": {
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "summary",
+          "weight_kg"
+        ],
+        "title": "WeightEntry",
+        "type": "object"
+      },
+      "WorkoutIn": {
+        "additionalProperties": false,
+        "properties": {
+          "calories": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Min"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WorkoutKind",
+            "default": "strength"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetIn"
+            },
+            "maxItems": 200,
+            "title": "Sets",
+            "type": "array"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "WorkoutIn",
+        "type": "object"
+      },
+      "WorkoutKind": {
+        "enum": [
+          "strength",
+          "run",
+          "walk",
+          "cycle",
+          "swim",
+          "mobility",
+          "other"
+        ],
+        "title": "WorkoutKind",
+        "type": "string"
+      },
+      "WorkoutOut": {
+        "properties": {
+          "calories": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Min"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseBlock"
+            },
+            "title": "Exercises",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WorkoutKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "volume_kg": {
+            "title": "Volume Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "date",
+          "started_at",
+          "duration_min",
+          "calories",
+          "distance_km",
+          "notes",
+          "source",
+          "volume_kg",
+          "exercises"
+        ],
+        "title": "WorkoutOut",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Fitness OS API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/briefing/refresh": {
+      "post": {
+        "description": "Ask the configured LLM for new takeaways. Falls back to rules if it fails.",
+        "operationId": "refresh_briefing",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Briefing_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Refresh Briefing",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/checkins/{day}": {
+      "put": {
+        "description": "Create or replace the day's check-in. Future days are refused.",
+        "operationId": "save_checkin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckinIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CheckinOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Save Checkin",
+        "tags": [
+          "logging"
+        ]
+      }
+    },
+    "/api/demo-data": {
+      "delete": {
+        "description": "Remove everything the seed script created. Your own entries stay.",
+        "operationId": "clear_demo_data",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Deleted_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Clear Demo Data",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/api/events": {
+      "get": {
+        "description": "Upcoming includes events in progress, soonest first. Past is most recent first.",
+        "operationId": "list_events",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "upcoming",
+              "enum": [
+                "upcoming",
+                "past",
+                "all"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_EventOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Events",
+        "tags": [
+          "planning"
+        ]
+      },
+      "post": {
+        "operationId": "create_event",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_EventOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create Event",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/api/events/{event_id}": {
+      "delete": {
+        "operationId": "delete_event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Deleted_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Delete Event",
+        "tags": [
+          "planning"
+        ]
+      },
+      "put": {
+        "operationId": "update_event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_EventOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Update Event",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/api/exercises": {
+      "get": {
+        "operationId": "list_exercises",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_ExerciseSummary__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Exercises",
+        "tags": [
+          "gym"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/progress": {
+      "get": {
+        "operationId": "exercise_progress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ExerciseProgress_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Exercise Progress",
+        "tags": [
+          "gym"
+        ]
+      }
+    },
+    "/api/gym/summary": {
+      "get": {
+        "operationId": "gym_summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_GymSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Gym Summary",
+        "tags": [
+          "gym"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_str_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/ingest/batches": {
+      "get": {
+        "operationId": "list_batches",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_IngestResult__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Batches",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/ingest/health-export": {
+      "post": {
+        "operationId": "ingest_health_export",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_IngestResult_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Ingest Health Export",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/ingest/xml": {
+      "post": {
+        "description": "Stream-parse an Apple Health export. Importing the same file twice changes nothing.",
+        "operationId": "ingest_xml",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ingest_xml"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_IngestResult_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Ingest Xml",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/meals": {
+      "post": {
+        "operationId": "add_meal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MealOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Add Meal",
+        "tags": [
+          "logging"
+        ]
+      }
+    },
+    "/api/meals/{log_id}": {
+      "delete": {
+        "operationId": "delete_meal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "log_id",
+            "required": true,
+            "schema": {
+              "title": "Log Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Deleted_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Delete Meal",
+        "tags": [
+          "logging"
+        ]
+      }
+    },
+    "/api/plan": {
+      "get": {
+        "operationId": "get_plan",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_PlannedSession__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Plan",
+        "tags": [
+          "gym"
+        ]
+      },
+      "put": {
+        "description": "Replace the weekly template. Needs exactly one entry for each weekday 0 to 6.",
+        "operationId": "save_plan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/PlannedSession"
+                },
+                "title": "Body",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_PlannedSession__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Save Plan",
+        "tags": [
+          "gym"
+        ]
+      }
+    },
+    "/api/quick-add": {
+      "post": {
+        "operationId": "save_quick_add",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickAddIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_QuickAddOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Save Quick Add",
+        "tags": [
+          "logging"
+        ]
+      }
+    },
+    "/api/quick-add/preview": {
+      "post": {
+        "description": "Parse without saving. 422 `not_understood` carries example phrases in `error.hints`.",
+        "operationId": "preview_quick_add",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickAddIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_QuickAddPreview_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Preview Quick Add",
+        "tags": [
+          "logging"
+        ]
+      }
+    },
+    "/api/quick-add/undo": {
+      "post": {
+        "operationId": "undo_quick_add",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Deleted_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Undo Quick Add",
+        "tags": [
+          "logging"
+        ]
+      }
+    },
+    "/api/sets/{set_id}": {
+      "delete": {
+        "operationId": "delete_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "title": "Set Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Deleted_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Delete Set",
+        "tags": [
+          "gym"
+        ]
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "operationId": "get_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SettingsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "planning"
+        ]
+      },
+      "put": {
+        "operationId": "update_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SettingsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Update Settings",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/api/today": {
+      "get": {
+        "description": "Everything the Today view needs. Never waits for an LLM.",
+        "operationId": "today",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_TodayOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Today",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/trends": {
+      "get": {
+        "operationId": "trends",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 7,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_TrendsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Trends",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/water": {
+      "post": {
+        "operationId": "add_water",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_WaterOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Add Water",
+        "tags": [
+          "logging"
+        ]
+      }
+    },
+    "/api/water/{log_id}": {
+      "delete": {
+        "operationId": "delete_water",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "log_id",
+            "required": true,
+            "schema": {
+              "title": "Log Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Deleted_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Delete Water",
+        "tags": [
+          "logging"
+        ]
+      }
+    },
+    "/api/workouts": {
+      "get": {
+        "operationId": "list_workouts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_WorkoutOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Workouts",
+        "tags": [
+          "gym"
+        ]
+      },
+      "post": {
+        "operationId": "create_workout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_WorkoutOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create Workout",
+        "tags": [
+          "gym"
+        ]
+      }
+    },
+    "/api/workouts/{workout_id}": {
+      "delete": {
+        "operationId": "delete_workout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workout_id",
+            "required": true,
+            "schema": {
+              "title": "Workout Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Deleted_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Delete Workout",
+        "tags": [
+          "gym"
+        ]
+      },
+      "get": {
+        "operationId": "get_workout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workout_id",
+            "required": true,
+            "schema": {
+              "title": "Workout Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_WorkoutOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Workout",
+        "tags": [
+          "gym"
+        ]
+      }
+    },
+    "/api/workouts/{workout_id}/sets": {
+      "post": {
+        "operationId": "add_sets",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workout_id",
+            "required": true,
+            "schema": {
+              "title": "Workout Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_WorkoutOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Add Sets",
+        "tags": [
+          "gym"
+        ]
+      }
+    }
+  }
+}
