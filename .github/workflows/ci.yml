@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fitness
+          POSTGRES_PASSWORD: fitness
+          POSTGRES_DB: fitness_os_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fitness -d fitness_os_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy app scripts mcp_server.py
+      - run: uv run python -m scripts.export_openapi --check
+      - run: uv run pytest -n auto --cov
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run types && git diff --exit-code src/lib/api
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # The README's Docker path, start to finish: compose, migrate, seed, serve.
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait
+      - name: Migrate, seed and query
+        working-directory: backend
+        run: |
+          uv sync --frozen --no-dev
+          uv run --no-dev alembic upgrade head
+          uv run --no-dev python -m scripts.seed_demo_data
+          uv run --no-dev uvicorn app.main:app --port 8000 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS localhost:8000/api/health
+          curl -fsS localhost:8000/api/today | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['success'] and d['data']['has_demo_data']"

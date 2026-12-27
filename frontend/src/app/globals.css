@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+/* Tokens. See docs/DESIGN_SYSTEM.md. Nothing outside this file names a colour. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --raised: #191919;
+  --line: #222222;
+  --mark: #6e6e6e;
+  --ink: #ededed;
+  --label: #888888;
+  --good: #10b981;
+  --caution: #f59e0b;
+  --alert: #f43f5e;
+  --scrim: rgb(0 0 0 / 0.7);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --raised: #f1f1f2;
+  --line: #e4e4e7;
+  --mark: #8a8a8a;
+  --ink: #111111;
+  --label: #666666;
+  --good: #047857;
+  --caution: #a64b08;
+  --alert: #be123c;
+  --scrim: rgb(17 17 17 / 0.4);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-mark: var(--mark);
+  --color-ink: var(--ink);
+  --color-label: var(--label);
+  --color-good: var(--good);
+  --color-caution: var(--caution);
+  --color-alert: var(--alert);
+  --color-scrim: var(--scrim);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.25rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.015em;
+  --text-reading: 1.75rem;
+  --text-reading--line-height: 2rem;
+  --text-reading--letter-spacing: -0.03em;
+  --text-figure: clamp(3.5rem, 2.9rem + 1.8vw, 4.5rem);
+  --text-figure--line-height: 1;
+  --text-figure--letter-spacing: -0.06em;
+  --text-display: clamp(1.75rem, 1.35rem + 1.7vw, 2.75rem);
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.035em;
+
+  --radius-*: initial;
+  --radius-control: 4px;
+  --radius-dialog: 6px;
+
+  --shadow-*: initial;
+  --ease-needle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  ::placeholder {
+    color: var(--label);
+    opacity: 1;
+  }
+
+  ::selection {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* The spinner buttons cost width and make scroll-wheel accidents easy. */
+  input[type="number"] {
+    appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Numbers, units and times. */
+@utility num {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0;
+}
+
+/* 44px on touch screens, 32px with a pointer. */
+@utility tap {
+  min-height: 2.75rem;
+
+  @media (pointer: fine) and (min-width: 48rem) {
+    min-height: 2rem;
+  }
+}
+
+@utility skeleton {
+  background: var(--raised);
+  color: transparent;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+/* Stands in for rows and chart grids: the same hairlines, before the numbers land on them. */
+@utility ruled {
+  background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 2.75rem);
+  border-bottom: 1px solid var(--line);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@utility arrive {
+  animation: arrive 160ms var(--ease-needle);
+}
+
+dialog::backdrop {
+  background: var(--scrim);
+}

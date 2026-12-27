@@ -11,8 +11,9 @@ Update it in the same commit as the work it describes.
 | Backend: analytics, all services, quick-add, Apple Health ingest, demo data | Done | tested against Postgres 16 |
 | AI coach (Anthropic, OpenAI, Gemini) | Done, never called live | tested with fakes only, no API keys were available |
 | MCP server | Done | 4 tools, tested over stdio |
-| Frontend | In progress | |
-| CI | Drafted | `.github/workflows/ci.yml`, pushed once the frontend builds |
+| Frontend: four views, quick-add, themes | Done | checked in Chromium only |
+| End-to-end tests | In progress | `frontend/e2e` |
+| CI | Running on GitHub | backend, frontend, and the README's Docker path |
 
 ## How the work is split
 
@@ -56,6 +57,11 @@ Tests are written from the design doc, not from the implementation, so they can 
   `weight_body_mass` and `body_mass` are accepted.
 - A 200,000-record export takes about 40 s. Exports with millions of records take several minutes in one request.
 
+- Gym loads 300.5 kB of gzipped JavaScript against a 300 kB budget, mostly Recharts, React and Next.
+- Weeks before your first workout show as zero in the weekly volume chart. They should be "no data" (`services/gym.py`, `summary`).
+- The readiness marks at 45 and 70 are hard-coded in the frontend. The API does not return the limits.
+- A check-in can be changed but not deleted.
+
 ## Log
 
 - **2026-12-27** Design doc, schema with first migration (upgrade, downgrade and drift checked on Postgres 16), API contract,
@@ -69,3 +75,5 @@ Tests are written from the design doc, not from the implementation, so they can 
 - **2026-12-27** Security review of the backend. Fixed: a website open in the same browser could use up the rate limit and lock the
   user out; a tiny hostile export could exhaust memory (attribute defaults in the DTD, or one endless record). Attacks replayed
   after the fix: refused, with at most 34 MB of extra memory. No known vulnerabilities in the locked Python packages (OSV).
+- **2026-12-27** Frontend: design system, four views, quick-add with undo, dark and light themes, nonce-based CSP. Numbers inside
+  sentences are set in the monospace face too, as the brief asks.
