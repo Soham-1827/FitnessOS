@@ -57,9 +57,6 @@ MAX_RATIO, RATIO_CHECK_FROM = 200, 10 * 1024**2
 MAX_RECORD_BYTES = 32 * 1024**2
 MAX_RECORD_ATTRIBUTES = 16 * 1024**2
 MAX_RECORD_ELEMENTS = 50_000
-# A DTD can give an attribute a default that is copied onto every element, which turns a small file
-# into gigabytes. Apple declares no defaults.
-MAX_DEFAULT_ATTRIBUTES = 1000
 
 Parsed = Sample | WorkoutSample | None
 
@@ -158,17 +155,18 @@ def _export_member(archive: zipfile.ZipFile, max_bytes: int) -> zipfile.ZipInfo:
 
 
 def _safe_parser() -> Any:
-    """Apple's exports carry a DTD, so one is allowed, but it may not define anything that grows."""
-    parser = DefusedXMLParser(forbid_dtd=False, forbid_entities=True, forbid_external=True)
-    declared = 0
+    """Apple's exports carry a DTD, so one is allowed, but it may not define anything that grows.
 
-    def check_default(_tag: str, _name: str, _type: str, default: str | None, _req: int) -> None:
-        nonlocal declared
-        declared += len(default or "")
-        if declared > MAX_DEFAULT_ATTRIBUTES:
+    A default attribute is copied onto every element, which turns a small file into gigabytes,
+    even when the default is empty. Apple declares only #REQUIRED and #IMPLIED, which have none.
+    """
+    parser = DefusedXMLParser(forbid_dtd=False, forbid_entities=True, forbid_external=True)
+
+    def refuse_default(_tag: str, _name: str, _type: str, default: str | None, _req: int) -> None:
+        if default is not None:
             raise _refused("This file sets attribute defaults, which Apple Health never does.")
 
-    parser.parser.AttlistDeclHandler = check_default
+    parser.parser.AttlistDeclHandler = refuse_default
     return parser
 
 
