@@ -79,6 +79,11 @@ class LocalOnlyMiddleware:
         path, method = request.url.path, request.method
         client = request.client.host if request.client else None
 
+        # Refused without counting: a website shares this computer's address with the real frontend,
+        # so counting its requests would let it use up the user's own allowance.
+        if self._from_another_site(request):
+            return 403, "bad_origin", "Requests from this origin are not allowed."
+
         # Counted before the token check, so guessing tokens is limited too.
         bucket, limit = limit_for(method, path)
         if not self.limiter.allow(f"{client}:{bucket}", limit):
@@ -90,11 +95,14 @@ class LocalOnlyMiddleware:
             if not self._has_token(request):
                 return 401, "bad_token", "Phone sync needs a valid INGEST_TOKEN bearer token."
 
-        origin = request.headers.get("origin")
-        if method not in SAFE_METHODS and origin and origin not in self.config.origins:
-            return 403, "bad_origin", "Requests from this origin are not allowed."
-
         return None
+
+    def _from_another_site(self, request: Request) -> bool:
+        """Browsers send Origin with scripted requests, but only Sec-Fetch-Site with images."""
+        origin = request.headers.get("origin")
+        if origin is not None:
+            return origin not in self.config.origins
+        return request.headers.get("sec-fetch-site") == "cross-site"
 
     def _has_token(self, request: Request) -> bool:
         expected = self.config.ingest_token

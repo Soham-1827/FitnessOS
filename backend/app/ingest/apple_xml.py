@@ -5,12 +5,12 @@ import zipfile
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
-from typing import BinaryIO
+from typing import Any, BinaryIO
 from xml.etree.ElementTree import Element, ParseError
 from zoneinfo import ZoneInfo
 
 from defusedxml.common import DefusedXmlException  # type: ignore[import-untyped]
-from defusedxml.ElementTree import iterparse  # type: ignore[import-untyped]
+from defusedxml.ElementTree import DefusedXMLParser, iterparse  # type: ignore[import-untyped]
 
 from app.enums import HealthMetric
 from app.errors import AppError
@@ -52,6 +52,15 @@ ZIP_MAGIC = b"PK"
 # Real exports shrink 10 to 30 times. Only a bomb gets near the limit of the format, about 1000.
 MAX_RATIO, RATIO_CHECK_FROM = 200, 10 * 1024**2
 
+# Memory is freed after each record, so one record must stay small. The largest real ones are long
+# workouts with thousands of events, a few MB.
+MAX_RECORD_BYTES = 32 * 1024**2
+MAX_RECORD_ATTRIBUTES = 16 * 1024**2
+MAX_RECORD_ELEMENTS = 50_000
+# A DTD can give an attribute a default that is copied onto every element, which turns a small file
+# into gigabytes. Apple declares no defaults.
+MAX_DEFAULT_ATTRIBUTES = 1000
+
 Parsed = Sample | WorkoutSample | None
 
 
@@ -61,12 +70,19 @@ class LimitedReader:
     def __init__(self, raw: BinaryIO, limit: int) -> None:
         self._raw = raw
         self._left = limit
+        self._since_record = 0
+
+    def record_done(self) -> None:
+        self._since_record = 0
 
     def read(self, size: int = -1) -> bytes:
         chunk = self._raw.read(size)
         self._left -= len(chunk)
         if self._left < 0:
             raise too_large()
+        self._since_record += len(chunk)
+        if self._since_record > MAX_RECORD_BYTES:
+            raise _oversized_record()
         return chunk
 
 
@@ -76,6 +92,10 @@ def too_large() -> AppError:
 
 def _refused(message: str) -> AppError:
     return AppError("invalid_export", message, 422)
+
+
+def _oversized_record() -> AppError:
+    return _refused("This file has a record far larger than Apple Health writes.")
 
 
 def read_export(file: BinaryIO, max_bytes: int, tz: ZoneInfo, now: datetime) -> Iterator[Parsed]:
@@ -137,21 +157,34 @@ def _export_member(archive: zipfile.ZipFile, max_bytes: int) -> zipfile.ZipInfo:
     return info
 
 
+def _safe_parser() -> Any:
+    """Apple's exports carry a DTD, so one is allowed, but it may not define anything that grows."""
+    parser = DefusedXMLParser(forbid_dtd=False, forbid_entities=True, forbid_external=True)
+    declared = 0
+
+    def check_default(_tag: str, _name: str, _type: str, default: str | None, _req: int) -> None:
+        nonlocal declared
+        declared += len(default or "")
+        if declared > MAX_DEFAULT_ATTRIBUTES:
+            raise _refused("This file sets attribute defaults, which Apple Health never does.")
+
+    parser.parser.AttlistDeclHandler = check_default
+    return parser
+
+
 def _parse(stream: LimitedReader, tz: ZoneInfo, now: datetime) -> Iterator[Parsed]:
-    events = iterparse(
-        stream,
-        events=("start", "end"),
-        forbid_dtd=False,
-        forbid_entities=True,
-        forbid_external=True,
-    )
+    events = iterparse(stream, events=("start", "end"), parser=_safe_parser())
     _, root = next(events)
     if root.tag != "HealthData":
         raise _refused("This is not an Apple Health export.")
-    depth = 0
+    depth = elements = attributes = 0
     for event, element in events:
         if event == "start":
             depth += 1
+            elements += 1
+            attributes += sum(map(len, element.attrib.values()))
+            if elements > MAX_RECORD_ELEMENTS or attributes > MAX_RECORD_ATTRIBUTES:
+                raise _oversized_record()
             continue
         depth -= 1
         if element.tag == "Record":
@@ -161,6 +194,8 @@ def _parse(stream: LimitedReader, tz: ZoneInfo, now: datetime) -> Iterator[Parse
         if depth == 0:
             # Clearing the element alone would leave millions of empty ones attached to the root.
             root.clear()
+            stream.record_done()
+            elements = attributes = 0
 
 
 def _record(fields: Mapping[str, str], tz: ZoneInfo, now: datetime) -> Iterator[Parsed]:

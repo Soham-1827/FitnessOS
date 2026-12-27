@@ -66,3 +66,6 @@ Tests are written from the design doc, not from the implementation, so they can 
 - **2026-12-27** Quick-add grammar, JSON and XML ingest, body-size caps, LLM providers with a number-grounding check, MCP server.
   Fixed on the way: a plan change during the day left cached AI advice marked fresh; a weight typed by hand lost to the phone's
   day total.
+- **2026-12-27** Security review of the backend. Fixed: a website open in the same browser could use up the rate limit and lock the
+  user out; a tiny hostile export could exhaust memory (attribute defaults in the DTD, or one endless record). Attacks replayed
+  after the fix: refused, with at most 34 MB of extra memory. No known vulnerabilities in the locked Python packages (OSV).

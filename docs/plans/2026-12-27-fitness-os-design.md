@@ -178,7 +178,8 @@ generated from it, so drift fails the type check.
 - State-changing requests with a foreign `Origin` are refused, and `Host` is allow-listed (CSRF, DNS rebinding).
 - The browser calls the API directly with a CORS allow-list. There is no Next.js proxy: it would make LAN requests look like loopback
   ones, and it truncates large uploads.
-- Upload size caps, zip-bomb limits, no entity expansion, rate limits on ingest and briefing refresh.
+- Requests from other websites are refused before rate limiting, so they cannot use up the user's allowance.
+- Upload size caps, zip-bomb limits, a size limit per record, no entity expansion or DTD attribute defaults, rate limits on ingest and briefing refresh.
 - With an LLM key set, the summary JSON (daily aggregates, goals, event titles) goes to that provider. Nothing is sent without a key.
 
 ## Rejected
