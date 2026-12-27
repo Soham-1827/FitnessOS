@@ -50,11 +50,11 @@ def build_server(config: AppConfig) -> FastMCP:
             return today.model_dump(mode="json", exclude={"water": {"logs"}, "has_demo_data": True})
 
     @server.tool(annotations=READ_ONLY)
-    def get_upcoming_events() -> list[dict[str, Any]]:
+    def get_upcoming_events() -> dict[str, Any]:
         """Races, trips, flights, late dinners and busy days that are not over, soonest first."""
         with _session() as db:
             upcoming = events.list_events(db, get_now(), "upcoming")
-            return [event.model_dump(mode="json") for event in upcoming]
+            return {"events": [event.model_dump(mode="json") for event in upcoming]}
 
     @server.tool(annotations=READ_ONLY)
     def get_trends(

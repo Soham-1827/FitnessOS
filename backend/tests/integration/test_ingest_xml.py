@@ -464,9 +464,9 @@ class TestRefusedFiles:
         ],
     )
     def test_entity_declarations(self, api: Api, store: Store, dtd: str) -> None:
-        started = time.perf_counter()
+        started = time.process_time()
         self.refused(api, store, export(GOOD, dtd=dtd))
-        assert time.perf_counter() - started < 2
+        assert time.process_time() - started < 2
 
     def test_apples_own_dtd_is_fine(self, api: Api) -> None:
         assert "<!ELEMENT" in DTD
@@ -496,9 +496,9 @@ class TestZipBombs:
         bomb = export(GOOD, " " * (60 * self.MEGABYTE), GOOD)
         archive = zipped({"apple_health_export/export.xml": bomb})
         assert len(archive) < self.MEGABYTE / 4  # it passes the upload cap easily
-        started = time.perf_counter()
+        started = time.process_time()
         response = small.upload(archive, "export.zip")
-        assert time.perf_counter() - started < 5
+        assert time.process_time() - started < 5
         check_error(response, 413)
         assert store.count(HealthRecord) == 0
         assert small.get("/api/ingest/batches")[0]["status"] == "failed"

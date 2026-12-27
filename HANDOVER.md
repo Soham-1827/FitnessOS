@@ -41,6 +41,21 @@ Tests are written from the design doc, not from the implementation, so they can 
 - Tools are slow on `/mnt/d`. A virtualenv on the Linux disk is much faster:
   `export UV_PROJECT_ENVIRONMENT=~/.cache/fitness-os/venv`.
 
+## Behaviour worth knowing
+
+- **Quick-add:** presses, rows, curls and deadlifts without a weight are refused unless you type "bodyweight".
+- **Weight and sleep:** a weigh-in with a real time beats the phone's day total. Sleep you type overrides measured sleep.
+- **Demo data:** adding a set to a demo workout, or editing a demo event, makes it yours, so clearing demo data keeps it.
+- **AI coach:** default models are in `backend/app/coach/provider_*.py`, taken from each vendor's docs on 2026-12-27. A refresh with
+  unchanged inputs returns the cached text and costs nothing. Takeaways with a number the app did not compute are dropped.
+
+## Known limits
+
+- No LLM has been called for real, so the quality of the coaching text is unknown.
+- No real phone export has been imported. Health Auto Export's docs do not confirm the field name for weight, so both
+  `weight_body_mass` and `body_mass` are accepted.
+- A 200,000-record export takes about 40 s. Exports with millions of records take several minutes in one request.
+
 ## Log
 
 - **2026-12-27** Design doc, schema with first migration (upgrade, downgrade and drift checked on Postgres 16), API contract,

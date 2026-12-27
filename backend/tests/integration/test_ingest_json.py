@@ -1,12 +1,13 @@
 """POST /api/ingest/health-export: a Shortcut's flat day, several days, or Health Auto Export."""
 
+import json
 from typing import Any
 
 import pytest
 
 from app.enums import Source
 from app.models import DailyMetrics, HealthRecord, IngestBatch, Workout
-from tests.support.api import Api
+from tests.support.api import Api, check_ok
 from tests.support.apple import hae, hae_metric
 from tests.support.clock import Clock
 from tests.support.store import Store
@@ -314,6 +315,22 @@ class TestHealthAutoExport:
         assert balanced(result)
         found = {w.kind.value: (w.duration_min, w.distance_km) for w in store.all(Workout)}
         assert found == {"run": (30, None), "mobility": (20, None)}
+
+    @pytest.mark.parametrize("odd", ["\x00", "\ud800"], ids=["NUL", "lone surrogate"])
+    def test_characters_the_database_cannot_store(self, api: Api, store: Store, odd: str) -> None:
+        start = "2026-03-17 07:00:00 +0530"
+        point = {"date": start, "qty": 500, "source": f"A{odd}pple Watch"}
+        workouts = [
+            {"name": f"Run{odd}", "start": start, "duration": 1800},
+            {"name": odd, "start": start, "duration": 1800},
+        ]
+        body = json.dumps(hae(hae_metric("step_count", "count", [point]), workouts=workouts))
+        headers = {"content-type": "application/json"}
+        response = api.http.post("/api/ingest/health-export", content=body, headers=headers)
+        result = check_ok(response, 200)["data"]
+        assert (result["inserted"], result["skipped"]) == (2, 1)
+        assert [workout.name for workout in store.all(Workout)] == ["Run"]
+        assert metrics(store)["steps"] == 500
 
     def test_metrics_we_do_not_use_are_ignored(self, api: Api, store: Store) -> None:
         good = hae_metric("step_count", "count", [{"date": self.MIDNIGHT, "qty": 10}])

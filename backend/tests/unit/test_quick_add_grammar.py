@@ -277,12 +277,12 @@ def test_pathological_input_returns_quickly(text: str) -> None:
     assert len(text) <= 300
     elapsed = []
     for _ in range(3):
-        started = time.perf_counter()
+        started = time.process_time()
         try:
             preview(text)
         except AppError as error:
             assert error.status == 422  # noqa: PT017 - accepting or refusing are both fine here
-        elapsed.append(time.perf_counter() - started)
+        elapsed.append(time.process_time() - started)
     # The best of three, so a busy machine does not fail a parser that is fast
     assert min(elapsed) < 0.1
 

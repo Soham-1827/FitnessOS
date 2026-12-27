@@ -180,8 +180,15 @@ def _read_point(
 
 def _source_name(raw: object) -> str:
     """Kept apart from the same device in an XML export, or both copies of a day would add up."""
-    device = raw.strip() if isinstance(raw, str) else ""
+    device = _readable(raw)
     return f"{AUTO_EXPORT}: {device}"[:MAX_SOURCE_NAME] if device else AUTO_EXPORT
+
+
+def _readable(raw: object) -> str:
+    """One printable line. Postgres cannot store NUL, and `data` is not checked by the schema."""
+    if not isinstance(raw, str):
+        return ""
+    return " ".join("".join(char if char.isprintable() else " " for char in raw).split())
 
 
 def _quantity(
@@ -239,8 +246,8 @@ def _sleep_night(
 
 def _auto_export_workout(item: Mapping[str, Any], tz: ZoneInfo) -> WorkoutSample | None:
     start, end = as_moment(item.get("start")), as_moment(item.get("end"))
-    name = item.get("name")
-    if start is None or not isinstance(name, str) or not name.strip():
+    name = _readable(item.get("name"))
+    if start is None or not name:
         return None
     start = _local(start, tz)
     seconds = as_number(item.get("duration"))
@@ -251,7 +258,7 @@ def _auto_export_workout(item: Mapping[str, Any], tz: ZoneInfo) -> WorkoutSample
     energy = item.get("activeEnergyBurned") or item.get("activeEnergy")
     return WorkoutSample(
         kind=workout_kind(name),
-        name=name.strip()[:120],
+        name=name[:120],
         started_at=start,
         duration_min=within(None if seconds is None else seconds / 60, MAX_WORKOUT_MIN),
         calories=within(_measure(energy, ENERGY), MAX_WORKOUT_KCAL),

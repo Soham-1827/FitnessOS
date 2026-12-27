@@ -50,19 +50,24 @@ REGROUP_SLEEP = text(
 
 # Additive metrics: total per source, then the largest source, because an iPhone and a Watch both
 # count the same walk. A sleep entry typed by hand is a correction, so the latest one wins outright.
+# Joined, not looked up per day: Postgres would rescan every record for each day of a long export.
 ROLL_UP = """
     WITH picked AS (
         SELECT * FROM health_records WHERE {scope}
     ), totals AS (
-        SELECT local_date, metric, max(total) AS value
+        SELECT local_date,
+               max(total) FILTER (WHERE metric = 'steps') AS steps,
+               max(total) FILTER (WHERE metric = 'active_calories') AS active_calories
         FROM (
             SELECT local_date, metric, source_name, sum(value) AS total
             FROM picked WHERE metric IN ('steps', 'active_calories')
             GROUP BY local_date, metric, source_name
-        ) per_source GROUP BY local_date, metric
+        ) per_source GROUP BY local_date
     ), means AS (
-        SELECT local_date, metric, avg(value) AS value
-        FROM picked WHERE metric IN ('resting_heart_rate', 'hrv') GROUP BY local_date, metric
+        SELECT local_date,
+               avg(value) FILTER (WHERE metric = 'resting_heart_rate') AS resting_heart_rate,
+               avg(value) FILTER (WHERE metric = 'hrv') AS hrv
+        FROM picked WHERE metric IN ('resting_heart_rate', 'hrv') GROUP BY local_date
     ), weights AS (
         SELECT DISTINCT ON (local_date) local_date, value
         FROM picked WHERE metric = 'weight'
@@ -77,7 +82,7 @@ ROLL_UP = """
                ) AS covered_until
         FROM picked WHERE metric = 'sleep' AND source NOT IN ('manual', 'quick_add')
     ), measured_sleep AS (
-        SELECT local_date, max(hours) AS value
+        SELECT local_date, least(max(hours), 24) AS value
         FROM (
             SELECT local_date, source_name, sum(
                 CASE WHEN end_at = start_at THEN value
@@ -94,19 +99,15 @@ ROLL_UP = """
     )
     INSERT INTO daily_metrics
         (date, steps, active_calories, resting_heart_rate, hrv, sleep_hours, weight_kg)
-    SELECT d.local_date,
-           (SELECT round(value)::int FROM totals t
-             WHERE t.local_date = d.local_date AND metric = 'steps'),
-           (SELECT value FROM totals t
-             WHERE t.local_date = d.local_date AND metric = 'active_calories'),
-           (SELECT value FROM means m
-             WHERE m.local_date = d.local_date AND metric = 'resting_heart_rate'),
-           (SELECT value FROM means m WHERE m.local_date = d.local_date AND metric = 'hrv'),
-           coalesce((SELECT value FROM typed_sleep s WHERE s.local_date = d.local_date),
-                    (SELECT least(value, 24) FROM measured_sleep s
-                      WHERE s.local_date = d.local_date)),
-           (SELECT value FROM weights w WHERE w.local_date = d.local_date)
+    SELECT d.local_date, round(totals.steps)::int, totals.active_calories,
+           means.resting_heart_rate, means.hrv,
+           coalesce(typed_sleep.value, measured_sleep.value), weights.value
     FROM (SELECT DISTINCT local_date FROM picked) d
+    LEFT JOIN totals USING (local_date)
+    LEFT JOIN means USING (local_date)
+    LEFT JOIN weights USING (local_date)
+    LEFT JOIN measured_sleep USING (local_date)
+    LEFT JOIN typed_sleep USING (local_date)
     ON CONFLICT (date) DO UPDATE SET
         steps = excluded.steps, active_calories = excluded.active_calories,
         resting_heart_rate = excluded.resting_heart_rate, hrv = excluded.hrv,
