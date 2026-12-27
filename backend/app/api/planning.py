@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import Db, Now
+from app.api.deps import Db, Now, PathId
 from app.schemas.common import Deleted, Envelope
 from app.schemas.planning import EventIn, EventOut, SettingsIn, SettingsOut
 from app.services import demo, events, settings
@@ -24,12 +24,12 @@ def create_event(body: EventIn, db: Db, now: Now) -> Envelope[EventOut]:
 
 
 @router.put("/events/{event_id}")
-def update_event(event_id: int, body: EventIn, db: Db, now: Now) -> Envelope[EventOut]:
+def update_event(event_id: PathId, body: EventIn, db: Db, now: Now) -> Envelope[EventOut]:
     return Envelope(data=events.update_event(db, event_id, body, now))
 
 
 @router.delete("/events/{event_id}")
-def delete_event(event_id: int, db: Db) -> Envelope[Deleted]:
+def delete_event(event_id: PathId, db: Db) -> Envelope[Deleted]:
     events.delete_event(db, event_id)
     return Envelope(data=Deleted(deleted=1))
 

@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.schemas.common import ApiError, ErrorEnvelope
 
@@ -44,14 +45,43 @@ def install_error_handlers(app: FastAPI) -> None:
         hints = []
         for err in exc.errors():
             where = ".".join(str(part) for part in err["loc"] if part != "body")
-            hints.append(f"{where}: {err['msg']}" if where else str(err["msg"]))
+            reason = str(err["msg"]).removeprefix("Value error, ")
+            hints.append(f"{where}: {reason}" if where else reason)
         return error_response(422, "invalid_input", "Some fields are not valid.", hints)
 
     @app.exception_handler(HTTPException)
     def handle_http(_: Request, exc: HTTPException) -> JSONResponse:
         return error_response(exc.status_code, "http_error", str(exc.detail))
 
-    @app.exception_handler(Exception)
-    def handle_unexpected(request: Request, exc: Exception) -> JSONResponse:
-        logger.error("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
-        return error_response(500, "internal_error", "Something went wrong. See the server log.")
+
+class UnexpectedErrorMiddleware:
+    """Turn a crash into the error envelope.
+
+    An exception handler for `Exception` would run outside every added middleware, so the response
+    would carry no CORS header and the browser could not tell a crash from a stopped API.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def track(message: Message) -> None:
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, track)
+        except Exception:
+            if started:
+                raise
+            logger.exception("Unhandled error on %s %s", scope["method"], scope["path"])
+            response = error_response(
+                500, "internal_error", "Something went wrong. See the server log."
+            )
+            await response(scope, receive, send)

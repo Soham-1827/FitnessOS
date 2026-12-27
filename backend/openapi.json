@@ -334,6 +334,8 @@
         "properties": {
           "ids": {
             "items": {
+              "maximum": 2147483647.0,
+              "minimum": 1.0,
               "type": "integer"
             },
             "maxItems": 100,
@@ -4072,6 +4074,8 @@
             "name": "event_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Event Id",
               "type": "integer"
             }
@@ -4112,6 +4116,8 @@
             "name": "event_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Event Id",
               "type": "integer"
             }
@@ -4195,6 +4201,8 @@
             "name": "exercise_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Exercise Id",
               "type": "integer"
             }
@@ -4468,6 +4476,8 @@
             "name": "log_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Log Id",
               "type": "integer"
             }
@@ -4709,6 +4719,8 @@
             "name": "set_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Set Id",
               "type": "integer"
             }
@@ -4958,6 +4970,8 @@
             "name": "log_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Log Id",
               "type": "integer"
             }
@@ -5095,6 +5109,8 @@
             "name": "workout_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Workout Id",
               "type": "integer"
             }
@@ -5135,6 +5151,8 @@
             "name": "workout_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Workout Id",
               "type": "integer"
             }
@@ -5177,6 +5195,8 @@
             "name": "workout_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Workout Id",
               "type": "integer"
             }

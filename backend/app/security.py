@@ -76,6 +76,11 @@ class LocalOnlyMiddleware:
         path, method = request.url.path, request.method
         client = request.client.host if request.client else None
 
+        # Counted before the token check, so guessing tokens is limited too.
+        bucket, limit = limit_for(method, path)
+        if not self.limiter.allow(f"{client}:{bucket}", limit):
+            return 429, "rate_limited", "Too many requests. Try again in a minute."
+
         if not is_loopback(client):
             if not path.startswith(INGEST_PREFIX) or method != "POST":
                 return 403, "local_only", "This API only answers to the machine it runs on."
@@ -86,9 +91,6 @@ class LocalOnlyMiddleware:
         if method not in SAFE_METHODS and origin and origin not in self.config.origins:
             return 403, "bad_origin", "Requests from this origin are not allowed."
 
-        bucket, limit = limit_for(method, path)
-        if not self.limiter.allow(f"{client}:{bucket}", limit):
-            return 429, "rate_limited", "Too many requests. Try again in a minute."
         return None
 
     def _has_token(self, request: Request) -> bool:

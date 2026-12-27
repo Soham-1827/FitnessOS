@@ -4,7 +4,15 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from app.enums import Source, WorkoutKind
-from app.schemas.common import AwareDatetime, Notes, Payload, Schema, ShortText
+from app.schemas.common import (
+    AwareDatetime,
+    Notes,
+    Payload,
+    RowId,
+    Schema,
+    ShortText,
+    Storable,
+)
 
 Grams = Annotated[float, Field(ge=0, le=1000)]
 Score = Annotated[int, Field(ge=1, le=5)]
@@ -63,7 +71,7 @@ class CheckinOut(Schema):
 
 
 class QuickAddIn(Payload):
-    text: Annotated[str, Field(min_length=1, max_length=300)]
+    text: Annotated[str, Field(min_length=1, max_length=300), Storable]
 
 
 class ParsedSet(Schema):
@@ -125,7 +133,7 @@ class EntryRef(Payload):
     """Points at the rows a quick-add created, so it can be undone."""
 
     kind: Literal["water", "meal", "sets", "weight", "sleep", "cardio"]
-    ids: Annotated[list[int], Field(min_length=1, max_length=100)]
+    ids: Annotated[list[RowId], Field(min_length=1, max_length=100)]
 
 
 class QuickAddPreview(Schema):

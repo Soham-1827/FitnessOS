@@ -8,10 +8,11 @@ Update it in the same commit as the work it describes.
 | Area | State | Notes |
 |---|---|---|
 | Design doc, schema, API contract | Done | 13 tables, 33 operations, `backend/openapi.json` |
-| Backend services and analytics | In progress | signatures are final, bodies are `NotImplementedError` |
-| Frontend | In progress | |
-| Tests | In progress | |
+| Analytics, Today, Trends, gym, logs, events, settings, demo data | Done | tested against Postgres 16 |
+| Quick-add, Apple Health ingest, body-size caps, LLM providers | In progress | their tests in `test_contract.py` and `test_security.py` fail until they land |
 | MCP server | Not started | |
+| Frontend | In progress | |
+| CI | Drafted | `.github/workflows/ci.yml`, pushed once the frontend builds |
 
 ## How the work is split
 
@@ -44,3 +45,6 @@ Tests are written from the design doc, not from the implementation, so they can 
 
 - **2026-12-27** Design doc, schema with first migration (upgrade, downgrade and drift checked on Postgres 16), API contract,
   local-only security middleware.
+- **2026-12-27** Analytics engine, services and demo seed. Fixed on the way: commits happened after the response was sent; crashes
+  reached the browser without a CORS header; extreme dates, oversized ids and NUL characters caused 500s, and one bad event date
+  broke every later read of the event list. All input times are now stored and returned in UTC.

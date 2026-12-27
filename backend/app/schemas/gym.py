@@ -4,11 +4,11 @@ from typing import Annotated
 from pydantic import Field
 
 from app.enums import Focus, Intensity, OverloadStatus, Source, WorkoutKind
-from app.schemas.common import AwareDatetime, Notes, Payload, Schema, ShortText
+from app.schemas.common import AwareDatetime, Notes, Payload, Schema, ShortText, Storable
 
 
 class SetIn(Payload):
-    exercise: Annotated[str, Field(min_length=1, max_length=80)]
+    exercise: Annotated[str, Field(min_length=1, max_length=80), Storable]
     reps: int = Field(gt=0, le=1000)
     weight_kg: float = Field(default=0, ge=0, le=1000)
     rpe: float | None = Field(default=None, ge=1, le=10)

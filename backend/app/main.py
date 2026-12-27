@@ -7,7 +7,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.api import gym, ingest, insights, logs, planning
 from app.api.deps import Db
 from app.config import AppConfig, get_config
-from app.errors import install_error_handlers
+from app.errors import UnexpectedErrorMiddleware, install_error_handlers
 from app.schemas.common import Envelope, ErrorEnvelope
 from app.security import LocalOnlyMiddleware
 
@@ -30,8 +30,9 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
         db.execute(text("SELECT 1"))
         return Envelope(data="ok")
 
-    # Last added runs first: Host check, then CORS, then the local-only gate.
+    # Last added runs first: Host check, CORS, crash handling, then the local-only gate.
     app.add_middleware(LocalOnlyMiddleware, config=config)
+    app.add_middleware(UnexpectedErrorMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.origins,

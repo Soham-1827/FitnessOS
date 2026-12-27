@@ -90,9 +90,14 @@ and the value is upserted. Hashing the value there would count 5,000 and then 8,
 **iPhone and Watch overlap.** Both record the same walk. Summing every record roughly doubles steps.
 Additive metrics are summed per source, then the largest source wins for the day.
 
-**Sleep** is the union of `Asleep*` intervals per source (overlaps merged, `InBed` and `Awake` excluded), credited to the
-day you wake up. **HRV and RHR** are daily means. **Weight** is the last reading of the day.
+**Sleep** is the union of `Asleep*` intervals per source (overlaps merged, `InBed` and `Awake` excluded). Intervals less than
+2 hours apart form one sleep session, and the whole session is credited to the local day it ends on. Without grouping, a stage
+from 23:00 to 23:40 would land on the day before. Because a session can span two days, a rollup must read sleep records from the
+neighbouring days too. **HRV and RHR** are daily means. **Weight** is the last reading of the day.
 Units are converted (kJ to kcal, lb to kg).
+
+**Failed imports** roll back their records, keep an `ingest_batches` row with status `failed`, and return an error envelope
+(4xx, 413 for size).
 
 **Large files.** `export.xml` can exceed 1 GB, so it is stream-parsed and inserted in batches. Entity declarations are refused.
 
@@ -103,10 +108,11 @@ Units are converted (kJ to kcal, lb to kg).
 | 7-day average | mean of recorded values in the 7 days ending on the date, with `n` days used |
 | 7-day delta | that average minus the average of the 7 days before it. Null if either side has fewer than 3 days |
 | Energy balance | intake - (resting kcal setting + active kcal). Only on days with meals **and** active calories |
+| Period end | running totals (steps, active kcal, intake, water, volume, energy balance) are averaged through yesterday, because today is unfinished. Sleep, HRV, RHR and weight are averaged through today. `latest` may be today |
 | Streak | consecutive days meeting the target. An unfinished today neither extends nor breaks it |
 | Volume | sum of reps x weight over working sets (warm-ups excluded) |
 | e1RM | Epley: `weight x (1 + reps / 30)`; for 1 rep, the weight itself |
-| Overload | against the previous session of the same exercise. `progressed`: e1RM ≥ +1%, or volume ≥ +2.5% with top weight not lower. `regressed`: e1RM ≤ -2.5%, or volume ≤ -10% with top weight not higher. Otherwise `held`; `first` with no history. Bodyweight lifts compare total reps |
+| Overload | against the previous session of the same exercise. `progressed`: e1RM ≥ +1%, or volume ≥ +2.5% with top weight not lower. `regressed`: e1RM ≤ -2.5%, or volume ≤ -10% with top weight not higher. Otherwise `held`; `first` with no history. If both sides match, `progressed` wins. Bodyweight lifts compare total reps: more, equal or fewer |
 | Next target | top RPE ≤ 8: +2.5 kg, same reps. RPE above 8 and below 9.5, or not logged: same weight, +1 rep. RPE ≥ 9.5: repeat. Bodyweight: +1 rep |
 
 **Readiness (0 to 100).** Each component scores 0 to 100, then a weighted mean over the components that have data:
@@ -136,6 +142,11 @@ and returns one action (`keep`, `reduce`, `swap`, `rest`), a concrete session, o
 5. `moderate` band with a heavy session: keep the lifts, drop a third of the sets, cap at RPE 7.
 6. Late dinner today: keep the session; hold back about 30% of calories for the evening.
 7. Otherwise: keep the plan.
+
+Windows are inclusive: exactly 24.0 h and 48.0 h match. An event with no end time lasts until the end of its local start day.
+Events already under way: race, exam and busy day still match their rule. Flight and trip match only until the end of the day they
+start, so a week away does not cancel every heavy session. Rule 1 also applies on a rest day or with no plan: carbs and water
+still rise; a planned rest day stays rest (`keep`), and no plan becomes the easy session (`swap`).
 
 ## Briefing lifecycle
 

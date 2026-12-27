@@ -1,10 +1,9 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 
 from app.api.deps import Config, Db, Now
-from app.schemas.common import Envelope
+from app.schemas.common import Day, Envelope
 from app.schemas.insights import Briefing, TodayOut, TrendsOut
 from app.services import insights
 
@@ -12,7 +11,7 @@ router = APIRouter(tags=["insights"])
 
 
 @router.get("/today")
-def today(db: Db, now: Now, config: Config, day: date | None = None) -> Envelope[TodayOut]:
+def today(db: Db, now: Now, config: Config, day: Day | None = None) -> Envelope[TodayOut]:
     """Everything the Today view needs. Never waits for an LLM."""
     return Envelope(data=insights.today(db, now, config, day))
 

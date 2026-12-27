@@ -1,9 +1,7 @@
-from datetime import date
-
 from fastapi import APIRouter
 
-from app.api.deps import Db, Now
-from app.schemas.common import Deleted, Envelope
+from app.api.deps import Db, Now, PathId
+from app.schemas.common import Day, Deleted, Envelope
 from app.schemas.logs import (
     CheckinIn,
     CheckinOut,
@@ -27,7 +25,7 @@ def add_water(body: WaterIn, db: Db, now: Now) -> Envelope[WaterOut]:
 
 
 @router.delete("/water/{log_id}")
-def delete_water(log_id: int, db: Db) -> Envelope[Deleted]:
+def delete_water(log_id: PathId, db: Db) -> Envelope[Deleted]:
     logs.delete_water(db, log_id)
     return Envelope(data=Deleted(deleted=1))
 
@@ -38,13 +36,13 @@ def add_meal(body: MealIn, db: Db, now: Now) -> Envelope[MealOut]:
 
 
 @router.delete("/meals/{log_id}")
-def delete_meal(log_id: int, db: Db) -> Envelope[Deleted]:
+def delete_meal(log_id: PathId, db: Db) -> Envelope[Deleted]:
     logs.delete_meal(db, log_id)
     return Envelope(data=Deleted(deleted=1))
 
 
 @router.put("/checkins/{day}")
-def save_checkin(day: date, body: CheckinIn, db: Db, now: Now) -> Envelope[CheckinOut]:
+def save_checkin(day: Day, body: CheckinIn, db: Db, now: Now) -> Envelope[CheckinOut]:
     """Create or replace the day's check-in. Future days are refused."""
     return Envelope(data=logs.save_checkin(db, day, body, now))
 
